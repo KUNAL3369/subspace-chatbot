@@ -9,8 +9,9 @@ import { cn } from "@/lib/utils";
 
 interface Chat {
   id: string;
-  title?: string;
+  title: string;
   created_at: string;
+  updated_at: string;
   user_id: string;
 }
 
