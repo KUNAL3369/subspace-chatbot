@@ -58,8 +58,11 @@ export function ChatSidebar({
       console.log("Chat creation result:", result);
 
       if (result.data?.insert_chats_one) {
+        console.log("Chat created successfully:", result.data.insert_chats_one);
         onChatSelect(result.data.insert_chats_one.id);
         onNewChat();
+        // Manually refetch chats to ensure the list is updated
+        await refetchChats();
       } else {
         console.error("No data returned from mutation");
       }
