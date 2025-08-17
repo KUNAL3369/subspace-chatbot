@@ -34,48 +34,58 @@ export function ChatSidebar({
   const chats: Chat[] = chatsData?.chats || [];
 
   const handleNewChat = async () => {
+    if (!user?.id) {
+      console.error("No user logged in");
+      alert("Please log in first");
+      return;
+    }
+
     try {
       console.log("Creating new chat for user:", user?.id);
-      // Try without explicit user_id first (let Hasura handle it via permissions)
-      let result;
-      try {
-        result = await insertChat({
-          variables: {
-            object: {
-              title: "New Chat",
-            },
+      console.log("User object:", user);
+
+      const result = await insertChat({
+        variables: {
+          object: {
+            title: "New Chat",
+            user_id: user.id,
           },
-        });
-      } catch (permissionError) {
-        console.log("Trying with explicit user_id...");
-        // Fallback: try with explicit user_id
-        result = await insertChat({
-          variables: {
-            object: {
-              title: "New Chat",
-              user_id: user?.id,
-            },
-          },
-        });
-      }
+        },
+      });
 
       console.log("Chat creation result:", result);
 
       if (result.data?.insert_chats_one) {
         onChatSelect(result.data.insert_chats_one.id);
         onNewChat();
+      } else {
+        console.error("No data returned from mutation");
       }
     } catch (error) {
       console.error("Error creating new chat:", error);
+
       if (error.graphQLErrors) {
         console.error("GraphQL errors:", error.graphQLErrors);
+        error.graphQLErrors.forEach((gqlError, index) => {
+          console.error(`GraphQL Error ${index + 1}:`, {
+            message: gqlError.message,
+            locations: gqlError.locations,
+            path: gqlError.path,
+            extensions: gqlError.extensions
+          });
+        });
       }
+
       if (error.networkError) {
         console.error("Network error:", error.networkError);
+        if (error.networkError.result) {
+          console.error("Network error result:", error.networkError.result);
+        }
       }
 
       // Show user-friendly error
-      alert("Failed to create new chat. Please check the console for details and ensure you have proper permissions set up in Nhost.");
+      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
+      alert(`Failed to create new chat: ${errorMsg}\n\nPlease check the console for more details.`);
     }
   };
 
