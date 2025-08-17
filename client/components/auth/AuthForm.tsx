@@ -33,7 +33,7 @@ export function AuthForm() {
               <MessageCircle className="w-6 h-6 text-white" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">Welcome to ChatAI</CardTitle>
+          <CardTitle className="text-2xl font-bold">Welcome to AI Assistant</CardTitle>
           <CardDescription>
             Sign in to your account or create a new one to get started
           </CardDescription>
