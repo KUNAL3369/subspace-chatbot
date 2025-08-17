@@ -176,11 +176,11 @@ export function ChatSidebar({
           ) : (
             <div className="space-y-1">
               {chats.map((chat) => (
-                <button
+                <div
                   key={chat.id}
                   onClick={() => onChatSelect(chat.id)}
                   className={cn(
-                    "group w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200",
+                    "group w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200 cursor-pointer",
                     selectedChatId === chat.id
                       ? "bg-blue-100 border-l-4 border-blue-600"
                       : "bg-white",
@@ -195,18 +195,18 @@ export function ChatSidebar({
                         {formatTime(chat.updated_at)}
                       </p>
                     </div>
-                    <button
+                    <span
                       onClick={(e) => {
                         e.stopPropagation();
                         handleDeleteChat(chat.id, chat.title);
                       }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-100 rounded text-red-500 hover:text-red-700"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-100 rounded text-red-500 hover:text-red-700 cursor-pointer"
                       title="Delete chat"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </button>
+                    </span>
                   </div>
-                </button>
+                </div>
               ))}
             </div>
           )}
