@@ -1,4 +1,9 @@
-import { ApolloClient, InMemoryCache, createHttpLink, split } from "@apollo/client";
+import {
+  ApolloClient,
+  InMemoryCache,
+  createHttpLink,
+  split,
+} from "@apollo/client";
 import { setContext } from "@apollo/client/link/context";
 import { GraphQLWsLink } from "@apollo/client/link/subscriptions";
 import { createClient } from "graphql-ws";
@@ -9,17 +14,19 @@ const httpLink = createHttpLink({
   uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
 });
 
-const wsLink = new GraphQLWsLink(createClient({
-  url: `wss://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
-  connectionParams: () => {
-    const token = nhost.auth.getAccessToken();
-    return {
-      headers: {
-        authorization: token ? `Bearer ${token}` : "",
-      },
-    };
-  },
-}));
+const wsLink = new GraphQLWsLink(
+  createClient({
+    url: `wss://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
+    connectionParams: () => {
+      const token = nhost.auth.getAccessToken();
+      return {
+        headers: {
+          authorization: token ? `Bearer ${token}` : "",
+        },
+      };
+    },
+  }),
+);
 
 const authLink = setContext((_, { headers }) => {
   const token = nhost.auth.getAccessToken();

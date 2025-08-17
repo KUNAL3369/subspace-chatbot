@@ -1,4 +1,4 @@
-import { gql } from '@apollo/client'
+import { gql } from "@apollo/client";
 
 export const INSERT_CHAT_ONE = gql`
   mutation InsertChatOne($object: chats_insert_input!) {
@@ -10,7 +10,7 @@ export const INSERT_CHAT_ONE = gql`
       user_id
     }
   }
-`
+`;
 
 export const SEND_MESSAGE = gql`
   mutation SendMessage($chat_id: uuid!, $content: String!) {
@@ -23,7 +23,7 @@ export const SEND_MESSAGE = gql`
       created_at
     }
   }
-`
+`;
 
 export const GET_CHATS = gql`
   query GetChats {
@@ -35,11 +35,14 @@ export const GET_CHATS = gql`
       user_id
     }
   }
-`
+`;
 
 export const GET_MESSAGES = gql`
   query GetMessages($chat_id: uuid!) {
-    messages(where: { chat_id: { _eq: $chat_id } }, order_by: { created_at: asc }) {
+    messages(
+      where: { chat_id: { _eq: $chat_id } }
+      order_by: { created_at: asc }
+    ) {
       id
       content
       is_from_bot
@@ -49,7 +52,7 @@ export const GET_MESSAGES = gql`
       user_id
     }
   }
-`
+`;
 
 export const SUBSCRIBE_TO_MESSAGES = gql`
   subscription SubscribeToMessages($chat_id: uuid!) {
@@ -66,7 +69,7 @@ export const SUBSCRIBE_TO_MESSAGES = gql`
       user_id
     }
   }
-`
+`;
 
 export const SUBSCRIBE_TO_CHATS = gql`
   subscription SubscribeToChats {
@@ -78,4 +81,4 @@ export const SUBSCRIBE_TO_CHATS = gql`
       user_id
     }
   }
-`
+`;

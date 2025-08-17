@@ -1,47 +1,50 @@
-import { useEffect, useRef } from 'react'
-import { useSubscription } from '@apollo/client'
-import { Bot, User } from 'lucide-react'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { SUBSCRIBE_TO_MESSAGES } from '@/lib/graphql'
-import { cn } from '@/lib/utils'
+import { useEffect, useRef } from "react";
+import { useSubscription } from "@apollo/client";
+import { Bot, User } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { SUBSCRIBE_TO_MESSAGES } from "@/lib/graphql";
+import { cn } from "@/lib/utils";
 
 interface Message {
-  id: string
-  content: string
-  is_from_bot: boolean
-  sender_type: string
-  created_at: string
-  chat_id: string
-  user_id: string
+  id: string;
+  content: string;
+  is_from_bot: boolean;
+  sender_type: string;
+  created_at: string;
+  chat_id: string;
+  user_id: string;
 }
 
 interface ChatMessagesProps {
-  chatId?: string
+  chatId?: string;
 }
 
 export function ChatMessages({ chatId }: ChatMessagesProps) {
-  const { data: messagesData, loading: messagesLoading } = useSubscription(SUBSCRIBE_TO_MESSAGES, {
-    variables: { chat_id: chatId },
-    skip: !chatId,
-  })
-  
-  const messagesEndRef = useRef<HTMLDivElement>(null)
-  const messages: Message[] = messagesData?.messages || []
+  const { data: messagesData, loading: messagesLoading } = useSubscription(
+    SUBSCRIBE_TO_MESSAGES,
+    {
+      variables: { chat_id: chatId },
+      skip: !chatId,
+    },
+  );
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messages: Message[] = messagesData?.messages || [];
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
 
   useEffect(() => {
-    scrollToBottom()
-  }, [messages])
+    scrollToBottom();
+  }, [messages]);
 
   const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString([], { 
-      hour: '2-digit', 
-      minute: '2-digit' 
-    })
-  }
+    return new Date(dateString).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
   if (!chatId) {
     return (
@@ -54,11 +57,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
             Welcome to ChatAI
           </h2>
           <p className="text-gray-600 mb-6">
-            Start a new conversation or select an existing chat from the sidebar to begin.
+            Start a new conversation or select an existing chat from the sidebar
+            to begin.
           </p>
         </div>
       </div>
-    )
+    );
   }
 
   if (messagesLoading) {
@@ -76,7 +80,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           ))}
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -101,7 +105,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                 key={message.id}
                 className={cn(
                   "flex space-x-3",
-                  !message.is_from_bot ? 'justify-end' : 'justify-start'
+                  !message.is_from_bot ? "justify-end" : "justify-start",
                 )}
               >
                 {message.is_from_bot && (
@@ -114,15 +118,15 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                   className={cn(
                     "max-w-2xl rounded-2xl px-4 py-3 break-words",
                     !message.is_from_bot
-                      ? 'bg-blue-600 text-white ml-12'
-                      : 'bg-gray-100 text-gray-900 mr-12'
+                      ? "bg-blue-600 text-white ml-12"
+                      : "bg-gray-100 text-gray-900 mr-12",
                   )}
                 >
                   <p className="whitespace-pre-wrap">{message.content}</p>
                   <p
                     className={cn(
                       "text-xs mt-2 opacity-70",
-                      !message.is_from_bot ? 'text-blue-100' : 'text-gray-500'
+                      !message.is_from_bot ? "text-blue-100" : "text-gray-500",
                     )}
                   >
                     {formatTime(message.created_at)}
@@ -141,5 +145,5 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         </div>
       </ScrollArea>
     </div>
-  )
+  );
 }

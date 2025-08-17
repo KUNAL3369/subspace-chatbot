@@ -1,20 +1,20 @@
 // Main chat interface components
-export { ChatInterface } from './ChatInterface'
-export { ChatSidebar } from './ChatSidebar'
-export { ChatMessages } from './ChatMessages'
-export { MessageInput } from './MessageInput'
+export { ChatInterface } from "./ChatInterface";
+export { ChatSidebar } from "./ChatSidebar";
+export { ChatMessages } from "./ChatMessages";
+export { MessageInput } from "./MessageInput";
 
-// Authentication components  
-export { AuthForm } from '../auth/AuthForm'
+// Authentication components
+export { AuthForm } from "../auth/AuthForm";
 
 // Configuration and utilities
-export { nhost } from '../../lib/nhost'
-export { apolloClient } from '../../lib/apollo'
+export { nhost } from "../../lib/nhost";
+export { apolloClient } from "../../lib/apollo";
 export {
   INSERT_CHAT_ONE,
   SEND_MESSAGE,
   GET_CHATS,
   GET_MESSAGES,
   SUBSCRIBE_TO_MESSAGES,
-  SUBSCRIBE_TO_CHATS
-} from '../../lib/graphql'
+  SUBSCRIBE_TO_CHATS,
+} from "../../lib/graphql";

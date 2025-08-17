@@ -1,33 +1,33 @@
-import { useState, useRef } from 'react'
-import { useMutation } from '@apollo/client'
-import { Send, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
-import { useUserData } from '@nhost/react'
-import { SEND_MESSAGE, GET_MESSAGES } from '@/lib/graphql'
+import { useState, useRef } from "react";
+import { useMutation } from "@apollo/client";
+import { Send, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useUserData } from "@nhost/react";
+import { SEND_MESSAGE, GET_MESSAGES } from "@/lib/graphql";
 
 interface MessageInputProps {
-  chatId?: string
-  onMessageSent?: () => void
+  chatId?: string;
+  onMessageSent?: () => void;
 }
 
 export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
-  const [message, setMessage] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const user = useUserData()
+  const [message, setMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const user = useUserData();
 
   const [sendMessage] = useMutation(SEND_MESSAGE, {
-    refetchQueries: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }]
-  })
+    refetchQueries: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }],
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!message.trim() || !chatId || isSubmitting) return
+    e.preventDefault();
+    if (!message.trim() || !chatId || isSubmitting) return;
 
-    const userMessage = message.trim()
-    setMessage('')
-    setIsSubmitting(true)
+    const userMessage = message.trim();
+    setMessage("");
+    setIsSubmitting(true);
 
     try {
       // Send message using the sendMessage action
@@ -35,28 +35,28 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       await sendMessage({
         variables: {
           chat_id: chatId,
-          content: userMessage
-        }
-      })
+          content: userMessage,
+        },
+      });
 
-      onMessageSent?.()
+      onMessageSent?.();
     } catch (error) {
-      console.error('Error sending message:', error)
-      setMessage(userMessage) // Restore message on error
+      console.error("Error sending message:", error);
+      setMessage(userMessage); // Restore message on error
     } finally {
-      setIsSubmitting(false)
+      setIsSubmitting(false);
     }
-  }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault()
-      handleSubmit(e)
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmit(e);
     }
-  }
+  };
 
   if (!chatId) {
-    return null
+    return null;
   }
 
   return (
@@ -95,5 +95,5 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         </div>
       </form>
     </div>
-  )
+  );
 }

@@ -1,64 +1,69 @@
-import { useState } from 'react'
-import { useSubscription, useMutation } from '@apollo/client'
-import { MessageCircle, Plus, Settings, LogOut, User } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { useSignOut, useUserData } from '@nhost/react'
-import { SUBSCRIBE_TO_CHATS, INSERT_CHAT_ONE } from '@/lib/graphql'
-import { cn } from '@/lib/utils'
+import { useState } from "react";
+import { useSubscription, useMutation } from "@apollo/client";
+import { MessageCircle, Plus, Settings, LogOut, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useSignOut, useUserData } from "@nhost/react";
+import { SUBSCRIBE_TO_CHATS, INSERT_CHAT_ONE } from "@/lib/graphql";
+import { cn } from "@/lib/utils";
 
 interface Chat {
-  id: string
-  title: string
-  created_at: string
-  updated_at: string
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
 }
 
 interface ChatSidebarProps {
-  selectedChatId?: string
-  onChatSelect: (chatId: string) => void
-  onNewChat: () => void
+  selectedChatId?: string;
+  onChatSelect: (chatId: string) => void;
+  onNewChat: () => void;
 }
 
-export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSidebarProps) {
-  const { data: chatsData, loading: chatsLoading } = useSubscription(SUBSCRIBE_TO_CHATS)
-  const [insertChat] = useMutation(INSERT_CHAT_ONE)
-  const { signOut } = useSignOut()
-  const user = useUserData()
+export function ChatSidebar({
+  selectedChatId,
+  onChatSelect,
+  onNewChat,
+}: ChatSidebarProps) {
+  const { data: chatsData, loading: chatsLoading } =
+    useSubscription(SUBSCRIBE_TO_CHATS);
+  const [insertChat] = useMutation(INSERT_CHAT_ONE);
+  const { signOut } = useSignOut();
+  const user = useUserData();
 
-  const chats: Chat[] = chatsData?.chats || []
+  const chats: Chat[] = chatsData?.chats || [];
 
   const handleNewChat = async () => {
     try {
       const result = await insertChat({
         variables: {
           object: {
-            title: 'New Chat',
-            user_id: user?.id
-          }
-        }
-      })
-      
+            title: "New Chat",
+            user_id: user?.id,
+          },
+        },
+      });
+
       if (result.data?.insert_chats_one) {
-        onChatSelect(result.data.insert_chats_one.id)
-        onNewChat()
+        onChatSelect(result.data.insert_chats_one.id);
+        onNewChat();
       }
     } catch (error) {
-      console.error('Error creating new chat:', error)
+      console.error("Error creating new chat:", error);
     }
-  }
+  };
 
   const formatTime = (dateString: string) => {
-    const date = new Date(dateString)
-    const now = new Date()
-    const diffTime = Math.abs(now.getTime() - date.getTime())
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-    
-    if (diffDays === 1) return 'Today'
-    if (diffDays === 2) return 'Yesterday'
-    if (diffDays <= 7) return `${diffDays} days ago`
-    return date.toLocaleDateString()
-  }
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffTime = Math.abs(now.getTime() - date.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+    if (diffDays === 1) return "Today";
+    if (diffDays === 2) return "Yesterday";
+    if (diffDays <= 7) return `${diffDays} days ago`;
+    return date.toLocaleDateString();
+  };
 
   return (
     <div className="w-80 bg-gray-50 border-r border-gray-200 flex flex-col h-full">
@@ -72,8 +77,8 @@ export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSid
             <h1 className="text-lg font-semibold text-gray-900">ChatAI</h1>
           </div>
         </div>
-        
-        <Button 
+
+        <Button
           onClick={handleNewChat}
           className="w-full justify-start bg-blue-600 hover:bg-blue-700"
         >
@@ -88,7 +93,10 @@ export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSid
           {chatsLoading ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-12 bg-gray-200 rounded-lg animate-pulse" />
+                <div
+                  key={i}
+                  className="h-12 bg-gray-200 rounded-lg animate-pulse"
+                />
               ))}
             </div>
           ) : chats.length === 0 ? (
@@ -105,7 +113,9 @@ export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSid
                   onClick={() => onChatSelect(chat.id)}
                   className={cn(
                     "w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200",
-                    selectedChatId === chat.id ? "bg-blue-100 border-l-4 border-blue-600" : "bg-white"
+                    selectedChatId === chat.id
+                      ? "bg-blue-100 border-l-4 border-blue-600"
+                      : "bg-white",
                   )}
                 >
                   <div className="flex items-start justify-between">
@@ -134,7 +144,7 @@ export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSid
             </div>
             <div className="min-w-0">
               <p className="text-sm font-medium text-gray-900 truncate">
-                {user?.email || 'User'}
+                {user?.email || "User"}
               </p>
             </div>
           </div>
@@ -149,5 +159,5 @@ export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSid
         </div>
       </div>
     </div>
-  )
+  );
 }

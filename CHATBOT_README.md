@@ -32,6 +32,7 @@ VITE_NHOST_REGION=your-region
 Your Nhost database should have these tables:
 
 **chats table:**
+
 ```sql
 CREATE TABLE chats (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -43,6 +44,7 @@ CREATE TABLE chats (
 ```
 
 **messages table:**
+
 ```sql
 CREATE TABLE messages (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -60,11 +62,13 @@ CREATE TABLE messages (
 Set up these permissions in your Nhost console:
 
 **chats table:**
+
 - Select: `{"user_id": {"_eq": "X-Hasura-User-Id"}}`
 - Insert: `{"user_id": {"_eq": "X-Hasura-User-Id"}}`
 - Update: `{"user_id": {"_eq": "X-Hasura-User-Id"}}`
 
 **messages table:**
+
 - Select: `{"user_id": {"_eq": "X-Hasura-User-Id"}}`
 - Insert: `{"user_id": {"_eq": "X-Hasura-User-Id"}}`
 
@@ -80,24 +84,24 @@ pnpm dev
 You can import and use these components in your own app:
 
 ```tsx
-import { 
+import {
   ChatInterface,
-  ChatSidebar, 
-  ChatMessages, 
+  ChatSidebar,
+  ChatMessages,
   MessageInput,
-  AuthForm 
-} from './components/chat'
+  AuthForm,
+} from "./components/chat";
 
 // Full chat interface
 function App() {
-  return <ChatInterface />
+  return <ChatInterface />;
 }
 
 // Or use individual components
 function CustomChat() {
   return (
     <div className="flex h-screen">
-      <ChatSidebar 
+      <ChatSidebar
         selectedChatId={chatId}
         onChatSelect={setChatId}
         onNewChat={handleNewChat}
@@ -107,7 +111,7 @@ function CustomChat() {
         <MessageInput chatId={chatId} />
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -116,14 +120,17 @@ function CustomChat() {
 The app uses these GraphQL operations:
 
 **Mutations:**
+
 - `INSERT_CHAT_ONE`: Create new chat
 - `SEND_MESSAGE`: Send message using your existing Hasura action
 
 **Queries:**
+
 - `GET_CHATS`: Fetch user's chats
 - `GET_MESSAGES`: Fetch chat messages
 
 **Subscriptions (Real-time):**
+
 - `SUBSCRIBE_TO_MESSAGES`: Real-time message updates
 - `SUBSCRIBE_TO_CHATS`: Real-time chat list updates
 
