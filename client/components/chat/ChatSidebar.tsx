@@ -70,14 +70,14 @@ export function ChatSidebar({
       console.error("Error creating new chat:", error);
 
       if (error.graphQLErrors) {
-        console.error("GraphQL errors:", error.graphQLErrors);
+        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
         error.graphQLErrors.forEach((gqlError, index) => {
-          console.error(`GraphQL Error ${index + 1}:`, {
+          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
             message: gqlError.message,
             locations: gqlError.locations,
             path: gqlError.path,
             extensions: gqlError.extensions
-          });
+          }, null, 2));
         });
       }
 
