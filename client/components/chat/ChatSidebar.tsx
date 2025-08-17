@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useSubscription, useMutation } from "@apollo/client";
+import { useQuery, useMutation } from "@apollo/client";
 import { MessageCircle, Plus, Settings, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSignOut, useUserData } from "@nhost/react";
-import { SUBSCRIBE_TO_CHATS, INSERT_CHAT_ONE } from "@/lib/graphql";
+import { GET_CHATS, INSERT_CHAT_ONE } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Chat {
@@ -25,8 +25,8 @@ export function ChatSidebar({
   onChatSelect,
   onNewChat,
 }: ChatSidebarProps) {
-  const { data: chatsData, loading: chatsLoading } =
-    useSubscription(SUBSCRIBE_TO_CHATS);
+  const { data: chatsData, loading: chatsLoading, refetch: refetchChats } =
+    useQuery(GET_CHATS);
   const [insertChat] = useMutation(INSERT_CHAT_ONE);
   const { signOut } = useSignOut();
   const user = useUserData();
