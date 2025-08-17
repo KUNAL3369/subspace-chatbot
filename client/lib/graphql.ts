@@ -27,9 +27,11 @@ export const SEND_MESSAGE = gql`
 
 export const GET_CHATS = gql`
   query GetChats {
-    chats(order_by: { created_at: desc }) {
+    chats(order_by: { updated_at: desc }) {
       id
+      title
       created_at
+      updated_at
       user_id
     }
   }
