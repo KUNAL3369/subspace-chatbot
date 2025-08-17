@@ -46,6 +46,8 @@ export function ChatSidebar({
       console.log("Creating new chat for user:", user?.id);
       console.log("User object:", user);
 
+      // Note: title field is not available in insert_input according to GraphQL schema
+      // You may need to set up a database trigger or default value for title
       const result = await insertChat({
         variables: {
           object: {
