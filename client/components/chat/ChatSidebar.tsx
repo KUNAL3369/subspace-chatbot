@@ -49,7 +49,6 @@ export function ChatSidebar({
       const result = await insertChat({
         variables: {
           object: {
-            title: "New Chat",
             user_id: user.id,
           },
         },
