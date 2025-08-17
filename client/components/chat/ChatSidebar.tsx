@@ -37,6 +37,8 @@ export function ChatSidebar({
   onChatSelect,
   onNewChat,
 }: ChatSidebarProps) {
+  const [chatToDelete, setChatToDelete] = useState<{ id: string; title: string | null } | null>(null);
+
   const { data: chatsData, loading: chatsLoading, refetch: refetchChats } =
     useQuery(GET_CHATS);
   const [insertChat] = useMutation(INSERT_CHAT_ONE, {
