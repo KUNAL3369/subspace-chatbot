@@ -30,14 +30,21 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     setIsSubmitting(true);
 
     try {
-      // Send message using the sendMessage action
-      // This action will handle both storing the user message and generating the bot response
-      await sendMessage({
+      // Insert user message directly
+      await insertMessage({
         variables: {
-          chat_id: chatId,
-          content: userMessage,
+          object: {
+            chat_id: chatId,
+            content: userMessage,
+            is_from_bot: false,
+            sender_type: "user",
+            user_id: user?.id,
+          },
         },
       });
+
+      // TODO: Add bot response generation here or via backend trigger
+      // For now, just inserting the user message
 
       onMessageSent?.();
     } catch (error) {
