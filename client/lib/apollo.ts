@@ -1,22 +1,22 @@
-import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client'
-import { setContext } from '@apollo/client/link/context'
-import { nhost } from './nhost'
+import { ApolloClient, InMemoryCache, createHttpLink } from "@apollo/client";
+import { setContext } from "@apollo/client/link/context";
+import { nhost } from "./nhost";
 
 const httpLink = createHttpLink({
-  uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || 'your-subdomain'}.hasura.${import.meta.env.VITE_NHOST_REGION || 'us-east-1'}.nhost.run/v1/graphql`,
-})
+  uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
+});
 
 const authLink = setContext((_, { headers }) => {
-  const token = nhost.auth.getAccessToken()
+  const token = nhost.auth.getAccessToken();
   return {
     headers: {
       ...headers,
-      authorization: token ? `Bearer ${token}` : '',
-    }
-  }
-})
+      authorization: token ? `Bearer ${token}` : "",
+    },
+  };
+});
 
 export const apolloClient = new ApolloClient({
   link: authLink.concat(httpLink),
   cache: new InMemoryCache(),
-})
+});
