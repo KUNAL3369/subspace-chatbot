@@ -4,12 +4,14 @@
 
 ### Chat Title Field Issue
 
-**Problem**: The `title` field is not available in the `chats_insert_input` GraphQL type, causing chat creation to fail.
+**Problem**: The `title` field doesn't exist in your chats table schema.
 
-**Cause**: This usually happens when:
-1. The field exists in the database but Hasura permissions don't allow inserts on that field
-2. The field isn't being tracked properly in Hasura
-3. There's a schema configuration issue
+**Status**: ✅ **RESOLVED** - The app now works without the title field.
+
+**What was changed**:
+- Removed `title` field from all GraphQL operations
+- Chat list shows "New Chat" as fallback for all chats
+- Chat creation works without setting a title
 
 **Solutions**:
 
