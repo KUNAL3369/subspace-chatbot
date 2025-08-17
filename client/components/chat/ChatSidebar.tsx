@@ -27,7 +27,9 @@ export function ChatSidebar({
 }: ChatSidebarProps) {
   const { data: chatsData, loading: chatsLoading, refetch: refetchChats } =
     useQuery(GET_CHATS);
-  const [insertChat] = useMutation(INSERT_CHAT_ONE);
+  const [insertChat] = useMutation(INSERT_CHAT_ONE, {
+    refetchQueries: [{ query: GET_CHATS }],
+  });
   const { signOut } = useSignOut();
   const user = useUserData();
 
