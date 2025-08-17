@@ -21,8 +21,12 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "@apollo/client": "^3.13.9",
+    "@nhost/nhost-js": "^3.3.0",
+    "@nhost/react": "^3.11.1",
     "dotenv": "^17.2.1",
     "express": "^5.1.0",
+    "graphql": "^16.11.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
