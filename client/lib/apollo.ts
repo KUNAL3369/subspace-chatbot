@@ -3,7 +3,7 @@ import { setContext } from '@apollo/client/link/context'
 import { nhost } from './nhost'
 
 const httpLink = createHttpLink({
-  uri: `https://${process.env.VITE_NHOST_SUBDOMAIN || 'your-subdomain'}.nhost.run/v1/graphql`,
+  uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || 'your-subdomain'}.nhost.run/v1/graphql`,
 })
 
 const authLink = setContext((_, { headers }) => {
