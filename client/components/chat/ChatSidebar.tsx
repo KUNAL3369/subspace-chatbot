@@ -35,6 +35,7 @@ export function ChatSidebar({
 
   const handleNewChat = async () => {
     try {
+      console.log("Creating new chat for user:", user?.id);
       const result = await insertChat({
         variables: {
           object: {
@@ -44,12 +45,23 @@ export function ChatSidebar({
         },
       });
 
+      console.log("Chat creation result:", result);
+
       if (result.data?.insert_chats_one) {
         onChatSelect(result.data.insert_chats_one.id);
         onNewChat();
       }
     } catch (error) {
       console.error("Error creating new chat:", error);
+      if (error.graphQLErrors) {
+        console.error("GraphQL errors:", error.graphQLErrors);
+      }
+      if (error.networkError) {
+        console.error("Network error:", error.networkError);
+      }
+
+      // Show user-friendly error
+      alert("Failed to create new chat. Please check the console for details and ensure you have proper permissions set up in Nhost.");
     }
   };
 
