@@ -47,11 +47,10 @@ export function ChatSidebar({
       console.log("Creating new chat for user:", user?.id);
       console.log("User object:", user);
 
-      // Note: title field not allowed in insert_input due to Hasura permissions
-      // The database should set a default value or you can update via a trigger
       const result = await insertChat({
         variables: {
           object: {
+            title: "New Chat",
             user_id: user.id,
           },
         },
