@@ -1,0 +1,155 @@
+import { useState } from 'react'
+import { useQuery, useMutation } from '@apollo/client'
+import { MessageCircle, Plus, Settings, LogOut, User } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { useSignOut, useUserData } from '@nhost/react'
+import { GET_CHATS, INSERT_CHAT_ONE } from '@/lib/graphql'
+import { cn } from '@/lib/utils'
+
+interface Chat {
+  id: string
+  title: string
+  created_at: string
+  updated_at: string
+}
+
+interface ChatSidebarProps {
+  selectedChatId?: string
+  onChatSelect: (chatId: string) => void
+  onNewChat: () => void
+}
+
+export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSidebarProps) {
+  const { data: chatsData, loading: chatsLoading } = useQuery(GET_CHATS)
+  const [insertChat] = useMutation(INSERT_CHAT_ONE, {
+    refetchQueries: [GET_CHATS]
+  })
+  const { signOut } = useSignOut()
+  const user = useUserData()
+
+  const chats: Chat[] = chatsData?.chats || []
+
+  const handleNewChat = async () => {
+    try {
+      const result = await insertChat({
+        variables: {
+          object: {
+            title: 'New Chat',
+            user_id: user?.id
+          }
+        }
+      })
+      
+      if (result.data?.insert_chats_one) {
+        onChatSelect(result.data.insert_chats_one.id)
+        onNewChat()
+      }
+    } catch (error) {
+      console.error('Error creating new chat:', error)
+    }
+  }
+
+  const formatTime = (dateString: string) => {
+    const date = new Date(dateString)
+    const now = new Date()
+    const diffTime = Math.abs(now.getTime() - date.getTime())
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    
+    if (diffDays === 1) return 'Today'
+    if (diffDays === 2) return 'Yesterday'
+    if (diffDays <= 7) return `${diffDays} days ago`
+    return date.toLocaleDateString()
+  }
+
+  return (
+    <div className="w-80 bg-gray-50 border-r border-gray-200 flex flex-col h-full">
+      {/* Header */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+              <MessageCircle className="w-4 h-4 text-white" />
+            </div>
+            <h1 className="text-lg font-semibold text-gray-900">ChatAI</h1>
+          </div>
+        </div>
+        
+        <Button 
+          onClick={handleNewChat}
+          className="w-full justify-start bg-blue-600 hover:bg-blue-700"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          New Chat
+        </Button>
+      </div>
+
+      {/* Chat List */}
+      <ScrollArea className="flex-1">
+        <div className="p-2">
+          {chatsLoading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-12 bg-gray-200 rounded-lg animate-pulse" />
+              ))}
+            </div>
+          ) : chats.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
+              <p className="text-sm">No chats yet</p>
+              <p className="text-xs">Start a new conversation</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {chats.map((chat) => (
+                <button
+                  key={chat.id}
+                  onClick={() => onChatSelect(chat.id)}
+                  className={cn(
+                    "w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200",
+                    selectedChatId === chat.id ? "bg-blue-100 border-l-4 border-blue-600" : "bg-white"
+                  )}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-gray-900 truncate">
+                        {chat.title}
+                      </p>
+                      <p className="text-sm text-gray-500 mt-1">
+                        {formatTime(chat.updated_at)}
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+
+      {/* User Section */}
+      <div className="p-4 border-t border-gray-200">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+              <User className="w-4 h-4 text-gray-600" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gray-900 truncate">
+                {user?.email || 'User'}
+              </p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={signOut}
+            className="text-gray-500 hover:text-gray-700"
+          >
+            <LogOut className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
