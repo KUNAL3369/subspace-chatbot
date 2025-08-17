@@ -42,6 +42,30 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       onMessageSent?.();
     } catch (error) {
       console.error("Error sending message:", error);
+
+      if (error.graphQLErrors) {
+        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
+        error.graphQLErrors.forEach((gqlError, index) => {
+          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
+            message: gqlError.message,
+            locations: gqlError.locations,
+            path: gqlError.path,
+            extensions: gqlError.extensions
+          }, null, 2));
+        });
+      }
+
+      if (error.networkError) {
+        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
+        if (error.networkError.result) {
+          console.error("Network error result:", JSON.stringify(error.networkError.result, null, 2));
+        }
+      }
+
+      // Show user-friendly error
+      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
+      alert(`Failed to send message: ${errorMsg}\n\nPlease check the console for more details.`);
+
       setMessage(userMessage); // Restore message on error
     } finally {
       setIsSubmitting(false);
