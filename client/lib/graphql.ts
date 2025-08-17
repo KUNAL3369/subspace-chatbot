@@ -5,7 +5,6 @@ export const INSERT_CHAT_ONE = gql`
     insert_chats_one(object: $object) {
       id
       created_at
-      updated_at
       user_id
     }
   }
