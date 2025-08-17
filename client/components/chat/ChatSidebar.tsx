@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@apollo/client";
-import { MessageCircle, Plus, Settings, LogOut, User } from "lucide-react";
+import { MessageCircle, Plus, Settings, LogOut, User, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useSignOut, useUserData } from "@nhost/react";
-import { GET_CHATS, INSERT_CHAT_ONE } from "@/lib/graphql";
+import { GET_CHATS, INSERT_CHAT_ONE, DELETE_CHAT } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Chat {
