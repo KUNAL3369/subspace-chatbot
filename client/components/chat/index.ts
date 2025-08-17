@@ -12,6 +12,7 @@ export { nhost } from "../../lib/nhost";
 export { apolloClient } from "../../lib/apollo";
 export {
   INSERT_CHAT_ONE,
+  DELETE_CHAT,
   SEND_MESSAGE,
   GET_CHATS,
   GET_MESSAGES,
