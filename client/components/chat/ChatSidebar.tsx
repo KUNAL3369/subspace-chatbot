@@ -3,6 +3,17 @@ import { useQuery, useMutation } from "@apollo/client";
 import { MessageCircle, Plus, Settings, LogOut, User, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useSignOut, useUserData } from "@nhost/react";
 import { GET_CHATS, INSERT_CHAT_ONE, DELETE_CHAT } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
