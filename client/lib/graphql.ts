@@ -28,7 +28,6 @@ export const GET_CHATS = gql`
   query GetChats {
     chats(order_by: { updated_at: desc }) {
       id
-      title
       created_at
       updated_at
       user_id
