@@ -35,8 +35,8 @@ Your Nhost database should have these tables:
 ```sql
 CREATE TABLE chats (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  title text NOT NULL,
   user_id uuid REFERENCES auth.users(id),
+  title text NOT NULL,
   created_at timestamptz DEFAULT now(),
   updated_at timestamptz DEFAULT now()
 );
@@ -46,10 +46,11 @@ CREATE TABLE chats (
 ```sql
 CREATE TABLE messages (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
-  content text NOT NULL,
-  role text NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
   chat_id uuid REFERENCES chats(id) ON DELETE CASCADE,
   user_id uuid REFERENCES auth.users(id),
+  content text NOT NULL,
+  is_from_bot boolean DEFAULT false,
+  sender_type text,
   created_at timestamptz DEFAULT now()
 );
 ```
