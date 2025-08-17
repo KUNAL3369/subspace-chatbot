@@ -4,7 +4,9 @@ export const INSERT_CHAT_ONE = gql`
   mutation InsertChatOne($object: chats_insert_input!) {
     insert_chats_one(object: $object) {
       id
+      title
       created_at
+      updated_at
       user_id
     }
   }
