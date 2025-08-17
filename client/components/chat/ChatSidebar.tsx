@@ -117,7 +117,25 @@ export function ChatSidebar({
       }
     } catch (error) {
       console.error("Error deleting chat:", error);
-      alert("Failed to delete chat. Please try again.");
+
+      if (error.graphQLErrors) {
+        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
+        error.graphQLErrors.forEach((gqlError, index) => {
+          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
+            message: gqlError.message,
+            locations: gqlError.locations,
+            path: gqlError.path,
+            extensions: gqlError.extensions
+          }, null, 2));
+        });
+      }
+
+      if (error.networkError) {
+        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
+      }
+
+      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
+      alert(`Failed to delete chat: ${errorMsg}\n\nPlease check the console and ensure you have delete permissions.`);
     }
   };
 
