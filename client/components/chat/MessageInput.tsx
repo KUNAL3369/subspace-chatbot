@@ -17,7 +17,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const user = useUserData()
 
-  const [insertMessage] = useMutation(INSERT_MESSAGE_ONE, {
+  const [sendMessage] = useMutation(SEND_MESSAGE, {
     refetchQueries: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }]
   })
 
@@ -30,41 +30,20 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     setIsSubmitting(true)
 
     try {
-      // Send user message
-      await insertMessage({
+      // Send message using the sendMessage action
+      // This action will handle both storing the user message and generating the bot response
+      await sendMessage({
         variables: {
-          object: {
-            content: userMessage,
-            role: 'user',
-            chat_id: chatId,
-            user_id: user?.id
-          }
+          chat_id: chatId,
+          content: userMessage
         }
       })
-
-      // Simulate AI response (replace with actual AI integration)
-      setTimeout(async () => {
-        try {
-          await insertMessage({
-            variables: {
-              object: {
-                content: `This is a simulated AI response to: "${userMessage}". In a real implementation, this would be connected to an AI service like OpenAI, Claude, or your preferred LLM.`,
-                role: 'assistant',
-                chat_id: chatId,
-                user_id: user?.id
-              }
-            }
-          })
-        } catch (error) {
-          console.error('Error sending AI response:', error)
-        } finally {
-          setIsSubmitting(false)
-        }
-      }, 1000)
 
       onMessageSent?.()
     } catch (error) {
       console.error('Error sending message:', error)
+      setMessage(userMessage) // Restore message on error
+    } finally {
       setIsSubmitting(false)
     }
   }
