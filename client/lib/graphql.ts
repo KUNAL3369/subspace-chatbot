@@ -73,7 +73,6 @@ export const SUBSCRIBE_TO_CHATS = gql`
   subscription SubscribeToChats {
     chats(order_by: { updated_at: desc }) {
       id
-      title
       created_at
       updated_at
       user_id
