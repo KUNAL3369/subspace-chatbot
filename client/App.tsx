@@ -35,4 +35,14 @@ const App = () => (
   </NhostProvider>
 );
 
-createRoot(document.getElementById("root")!).render(<App />);
+const container = document.getElementById("root")!;
+
+// Check if we already have a root to prevent the warning
+if (!container._reactRootContainer) {
+  const root = createRoot(container);
+  container._reactRootContainer = root;
+  root.render(<App />);
+} else {
+  // If root already exists, just render to it
+  container._reactRootContainer.render(<App />);
+}
