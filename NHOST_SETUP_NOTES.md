@@ -6,12 +6,18 @@
 
 **Problem**: The `title` field doesn't exist in your chats table schema.
 
-**Status**: ✅ **RESOLVED** - The app now works without the title field.
+**Status**: ⚠️ **PERMISSION ISSUE** - Title field exists but can't be inserted via GraphQL
 
-**What was changed**:
-- Removed `title` field from all GraphQL operations
-- Chat list shows "New Chat" as fallback for all chats
-- Chat creation works without setting a title
+**What's happening**:
+- Your database table HAS the title field
+- Hasura permissions don't allow inserting into the title field
+- App creates chats without title, shows "New Chat" as fallback
+
+**To fix completely**:
+1. Go to Nhost/Hasura console → Data → chats table → Permissions
+2. Edit the "user" role insert permissions
+3. Add "title" to the allowed columns for insert
+4. Or set up a database trigger to auto-set titles
 
 **Solutions**:
 
