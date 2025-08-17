@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@apollo/client";
-import { MessageCircle, Plus, Settings, LogOut, User, Trash2 } from "lucide-react";
+import {
+  MessageCircle,
+  Plus,
+  Settings,
+  LogOut,
+  User,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -37,10 +44,16 @@ export function ChatSidebar({
   onChatSelect,
   onNewChat,
 }: ChatSidebarProps) {
-  const [chatToDelete, setChatToDelete] = useState<{ id: string; title: string | null } | null>(null);
+  const [chatToDelete, setChatToDelete] = useState<{
+    id: string;
+    title: string | null;
+  } | null>(null);
 
-  const { data: chatsData, loading: chatsLoading, refetch: refetchChats } =
-    useQuery(GET_CHATS);
+  const {
+    data: chatsData,
+    loading: chatsLoading,
+    refetch: refetchChats,
+  } = useQuery(GET_CHATS);
   const [insertChat] = useMutation(INSERT_CHAT_ONE, {
     refetchQueries: [{ query: GET_CHATS }],
   });
@@ -88,27 +101,48 @@ export function ChatSidebar({
       console.error("Error creating new chat:", error);
 
       if (error.graphQLErrors) {
-        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
+        console.error(
+          "GraphQL errors:",
+          JSON.stringify(error.graphQLErrors, null, 2),
+        );
         error.graphQLErrors.forEach((gqlError, index) => {
-          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
-            message: gqlError.message,
-            locations: gqlError.locations,
-            path: gqlError.path,
-            extensions: gqlError.extensions
-          }, null, 2));
+          console.error(
+            `GraphQL Error ${index + 1}:`,
+            JSON.stringify(
+              {
+                message: gqlError.message,
+                locations: gqlError.locations,
+                path: gqlError.path,
+                extensions: gqlError.extensions,
+              },
+              null,
+              2,
+            ),
+          );
         });
       }
 
       if (error.networkError) {
-        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
+        console.error(
+          "Network error:",
+          JSON.stringify(error.networkError, null, 2),
+        );
         if (error.networkError.result) {
-          console.error("Network error result:", JSON.stringify(error.networkError.result, null, 2));
+          console.error(
+            "Network error result:",
+            JSON.stringify(error.networkError.result, null, 2),
+          );
         }
       }
 
       // Show user-friendly error
-      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
-      alert(`Failed to create new chat: ${errorMsg}\n\nPlease check the console for more details.`);
+      const errorMsg =
+        error.graphQLErrors?.[0]?.message ||
+        error.networkError?.message ||
+        "Unknown error";
+      alert(
+        `Failed to create new chat: ${errorMsg}\n\nPlease check the console for more details.`,
+      );
     }
   };
 
@@ -121,12 +155,12 @@ export function ChatSidebar({
 
     try {
       await deleteChat({
-        variables: { id: chatToDelete.id }
+        variables: { id: chatToDelete.id },
       });
 
       // If the deleted chat was selected, clear the selection
       if (selectedChatId === chatToDelete.id) {
-        onChatSelect('');
+        onChatSelect("");
       }
 
       setChatToDelete(null);
@@ -134,23 +168,41 @@ export function ChatSidebar({
       console.error("Error deleting chat:", error);
 
       if (error.graphQLErrors) {
-        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
+        console.error(
+          "GraphQL errors:",
+          JSON.stringify(error.graphQLErrors, null, 2),
+        );
         error.graphQLErrors.forEach((gqlError, index) => {
-          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
-            message: gqlError.message,
-            locations: gqlError.locations,
-            path: gqlError.path,
-            extensions: gqlError.extensions
-          }, null, 2));
+          console.error(
+            `GraphQL Error ${index + 1}:`,
+            JSON.stringify(
+              {
+                message: gqlError.message,
+                locations: gqlError.locations,
+                path: gqlError.path,
+                extensions: gqlError.extensions,
+              },
+              null,
+              2,
+            ),
+          );
         });
       }
 
       if (error.networkError) {
-        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
+        console.error(
+          "Network error:",
+          JSON.stringify(error.networkError, null, 2),
+        );
       }
 
-      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
-      alert(`Failed to delete chat: ${errorMsg}\n\nPlease check the console and ensure you have delete permissions.`);
+      const errorMsg =
+        error.graphQLErrors?.[0]?.message ||
+        error.networkError?.message ||
+        "Unknown error";
+      alert(
+        `Failed to delete chat: ${errorMsg}\n\nPlease check the console and ensure you have delete permissions.`,
+      );
       setChatToDelete(null);
     }
   };
@@ -176,7 +228,9 @@ export function ChatSidebar({
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <MessageCircle className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-lg font-semibold text-gray-900">AI Assistant</h1>
+            <h1 className="text-lg font-semibold text-gray-900">
+              AI Assistant
+            </h1>
           </div>
         </div>
 
@@ -272,7 +326,10 @@ export function ChatSidebar({
       </div>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!chatToDelete} onOpenChange={(open) => !open && setChatToDelete(null)}>
+      <AlertDialog
+        open={!!chatToDelete}
+        onOpenChange={(open) => !open && setChatToDelete(null)}
+      >
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-3">
@@ -286,7 +343,8 @@ export function ChatSidebar({
               <span className="font-semibold text-gray-900">
                 "{chatToDelete?.title || "New Chat"}"
               </span>
-              ? This action cannot be undone and all messages in this chat will be permanently deleted.
+              ? This action cannot be undone and all messages in this chat will
+              be permanently deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

@@ -1,28 +1,42 @@
-import { useState } from 'react'
-import { useSignInEmailPassword, useSignUpEmailPassword } from '@nhost/react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { MessageCircle } from 'lucide-react'
+import { useState } from "react";
+import { useSignInEmailPassword, useSignUpEmailPassword } from "@nhost/react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MessageCircle } from "lucide-react";
 
 export function AuthForm() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  
-  const { signInEmailPassword, isLoading: isSigningIn, error: signInError } = useSignInEmailPassword()
-  const { signUpEmailPassword, isLoading: isSigningUp, error: signUpError } = useSignUpEmailPassword()
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const {
+    signInEmailPassword,
+    isLoading: isSigningIn,
+    error: signInError,
+  } = useSignInEmailPassword();
+  const {
+    signUpEmailPassword,
+    isLoading: isSigningUp,
+    error: signUpError,
+  } = useSignUpEmailPassword();
 
   const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault()
-    await signInEmailPassword(email, password)
-  }
+    e.preventDefault();
+    await signInEmailPassword(email, password);
+  };
 
   const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    await signUpEmailPassword(email, password)
-  }
+    e.preventDefault();
+    await signUpEmailPassword(email, password);
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 px-4">
@@ -33,7 +47,9 @@ export function AuthForm() {
               <MessageCircle className="w-6 h-6 text-white" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">Welcome to AI Assistant</CardTitle>
+          <CardTitle className="text-2xl font-bold">
+            Welcome to AI Assistant
+          </CardTitle>
           <CardDescription>
             Sign in to your account or create a new one to get started
           </CardDescription>
@@ -44,7 +60,7 @@ export function AuthForm() {
               <TabsTrigger value="signin">Sign In</TabsTrigger>
               <TabsTrigger value="signup">Sign Up</TabsTrigger>
             </TabsList>
-            
+
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-4">
                 <div className="space-y-2">
@@ -73,11 +89,11 @@ export function AuthForm() {
                   <p className="text-sm text-red-600">{signInError.message}</p>
                 )}
                 <Button type="submit" className="w-full" disabled={isSigningIn}>
-                  {isSigningIn ? 'Signing in...' : 'Sign In'}
+                  {isSigningIn ? "Signing in..." : "Sign In"}
                 </Button>
               </form>
             </TabsContent>
-            
+
             <TabsContent value="signup">
               <form onSubmit={handleSignUp} className="space-y-4">
                 <div className="space-y-2">
@@ -106,7 +122,7 @@ export function AuthForm() {
                   <p className="text-sm text-red-600">{signUpError.message}</p>
                 )}
                 <Button type="submit" className="w-full" disabled={isSigningUp}>
-                  {isSigningUp ? 'Creating account...' : 'Create Account'}
+                  {isSigningUp ? "Creating account..." : "Create Account"}
                 </Button>
               </form>
             </TabsContent>
@@ -114,5 +130,5 @@ export function AuthForm() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
