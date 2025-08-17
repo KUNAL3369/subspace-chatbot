@@ -101,19 +101,19 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                 key={message.id}
                 className={cn(
                   "flex space-x-3",
-                  message.role === 'user' ? 'justify-end' : 'justify-start'
+                  !message.is_from_bot ? 'justify-end' : 'justify-start'
                 )}
               >
-                {message.role !== 'user' && (
+                {message.is_from_bot && (
                   <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
                     <Bot className="w-4 h-4 text-white" />
                   </div>
                 )}
-                
+
                 <div
                   className={cn(
                     "max-w-2xl rounded-2xl px-4 py-3 break-words",
-                    message.role === 'user'
+                    !message.is_from_bot
                       ? 'bg-blue-600 text-white ml-12'
                       : 'bg-gray-100 text-gray-900 mr-12'
                   )}
@@ -122,14 +122,14 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                   <p
                     className={cn(
                       "text-xs mt-2 opacity-70",
-                      message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
+                      !message.is_from_bot ? 'text-blue-100' : 'text-gray-500'
                     )}
                   >
                     {formatTime(message.created_at)}
                   </p>
                 </div>
-                
-                {message.role === 'user' && (
+
+                {!message.is_from_bot && (
                   <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
                     <User className="w-4 h-4 text-gray-600" />
                   </div>
