@@ -10,6 +10,14 @@ export const INSERT_CHAT_ONE = gql`
       user_id
     }
   }
+`
+
+export const DELETE_CHAT = gql`
+  mutation DeleteChat($id: uuid!) {
+    delete_chats_by_pk(id: $id) {
+      id
+    }
+  }
 `;
 
 export const SEND_MESSAGE = gql`
