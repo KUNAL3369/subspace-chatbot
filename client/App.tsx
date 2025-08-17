@@ -37,12 +37,9 @@ const App = () => (
 
 const container = document.getElementById("root")!;
 
-// Check if we already have a root to prevent the warning
-if (!container._reactRootContainer) {
-  const root = createRoot(container);
-  container._reactRootContainer = root;
-  root.render(<App />);
-} else {
-  // If root already exists, just render to it
-  container._reactRootContainer.render(<App />);
+// Create root only once using a global variable to track it
+if (!(window as any).__reactRoot) {
+  (window as any).__reactRoot = createRoot(container);
 }
+
+(window as any).__reactRoot.render(<App />);
