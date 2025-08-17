@@ -163,7 +163,7 @@ export function ChatSidebar({
                   <div className="flex items-start justify-between">
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-gray-900 truncate">
-                        {chat.title || "New Chat"}
+                        {chat.title}
                       </p>
                       <p className="text-sm text-gray-500 mt-1">
                         {formatTime(chat.updated_at)}
