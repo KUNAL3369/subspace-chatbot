@@ -111,14 +111,21 @@ function CustomChat() {
 }
 ```
 
-## GraphQL Mutations
+## GraphQL Operations
 
 The app uses these GraphQL operations:
 
+**Mutations:**
 - `INSERT_CHAT_ONE`: Create new chat
-- `INSERT_MESSAGE_ONE`: Send message
+- `SEND_MESSAGE`: Send message using your existing Hasura action
+
+**Queries:**
 - `GET_CHATS`: Fetch user's chats
 - `GET_MESSAGES`: Fetch chat messages
+
+**Subscriptions (Real-time):**
+- `SUBSCRIBE_TO_MESSAGES`: Real-time message updates
+- `SUBSCRIBE_TO_CHATS`: Real-time chat list updates
 
 ## AI Integration
 
