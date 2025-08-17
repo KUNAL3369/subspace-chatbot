@@ -7,16 +7,18 @@ export const INSERT_CHAT_ONE = gql`
       title
       created_at
       updated_at
+      user_id
     }
   }
 `
 
-export const INSERT_MESSAGE_ONE = gql`
-  mutation InsertMessageOne($object: messages_insert_input!) {
-    insert_messages_one(object: $object) {
+export const SEND_MESSAGE = gql`
+  mutation SendMessage($chat_id: uuid!, $content: String!) {
+    sendMessage(chat_id: $chat_id, content: $content) {
       id
       content
-      role
+      is_from_bot
+      sender_type
       chat_id
       created_at
     }
@@ -30,6 +32,7 @@ export const GET_CHATS = gql`
       title
       created_at
       updated_at
+      user_id
     }
   }
 `
@@ -39,8 +42,40 @@ export const GET_MESSAGES = gql`
     messages(where: { chat_id: { _eq: $chat_id } }, order_by: { created_at: asc }) {
       id
       content
-      role
+      is_from_bot
+      sender_type
+      chat_id
       created_at
+      user_id
+    }
+  }
+`
+
+export const SUBSCRIBE_TO_MESSAGES = gql`
+  subscription SubscribeToMessages($chat_id: uuid!) {
+    messages(
+      where: { chat_id: { _eq: $chat_id } }
+      order_by: { created_at: asc }
+    ) {
+      id
+      content
+      is_from_bot
+      sender_type
+      chat_id
+      created_at
+      user_id
+    }
+  }
+`
+
+export const SUBSCRIBE_TO_CHATS = gql`
+  subscription SubscribeToChats {
+    chats(order_by: { updated_at: desc }) {
+      id
+      title
+      created_at
+      updated_at
+      user_id
     }
   }
 `
