@@ -17,7 +17,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
-  const [sendMessage] = useMutation(SEND_MESSAGE, {
+  const [insertMessage] = useMutation(INSERT_MESSAGE, {
     refetchQueries: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }],
   });
 
