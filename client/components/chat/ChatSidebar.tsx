@@ -36,14 +36,28 @@ export function ChatSidebar({
   const handleNewChat = async () => {
     try {
       console.log("Creating new chat for user:", user?.id);
-      const result = await insertChat({
-        variables: {
-          object: {
-            title: "New Chat",
-            user_id: user?.id,
+      // Try without explicit user_id first (let Hasura handle it via permissions)
+      let result;
+      try {
+        result = await insertChat({
+          variables: {
+            object: {
+              title: "New Chat",
+            },
           },
-        },
-      });
+        });
+      } catch (permissionError) {
+        console.log("Trying with explicit user_id...");
+        // Fallback: try with explicit user_id
+        result = await insertChat({
+          variables: {
+            object: {
+              title: "New Chat",
+              user_id: user?.id,
+            },
+          },
+        });
+      }
 
       console.log("Chat creation result:", result);
 
