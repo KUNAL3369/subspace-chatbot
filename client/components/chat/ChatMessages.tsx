@@ -55,7 +55,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
             <Bot className="w-8 h-8 text-blue-600" />
           </div>
           <h2 className="text-xl font-semibold text-gray-900 mb-2">
-            Welcome to ChatAI
+            Welcome to AI Assistant
           </h2>
           <p className="text-gray-600 mb-6">
             Start a new conversation or select an existing chat from the sidebar
