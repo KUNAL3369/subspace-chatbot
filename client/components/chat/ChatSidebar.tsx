@@ -82,9 +82,9 @@ export function ChatSidebar({
       }
 
       if (error.networkError) {
-        console.error("Network error:", error.networkError);
+        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
         if (error.networkError.result) {
-          console.error("Network error result:", error.networkError.result);
+          console.error("Network error result:", JSON.stringify(error.networkError.result, null, 2));
         }
       }
 
