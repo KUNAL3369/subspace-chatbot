@@ -232,7 +232,7 @@ export function ChatSidebar({
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
-                        handleDeleteChat(chat.id, chat.title);
+                        handleDeleteClick(chat.id, chat.title);
                       }}
                       className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-100 rounded text-red-500 hover:text-red-700 cursor-pointer"
                       title="Delete chat"
