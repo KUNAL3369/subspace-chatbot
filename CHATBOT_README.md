@@ -127,13 +127,14 @@ The app uses these GraphQL operations:
 - `SUBSCRIBE_TO_MESSAGES`: Real-time message updates
 - `SUBSCRIBE_TO_CHATS`: Real-time chat list updates
 
-## AI Integration
+## Backend Integration
 
-The current implementation includes a simulated AI response. To integrate with a real AI service:
+The app integrates with your existing Nhost backend:
 
-1. Replace the setTimeout in `MessageInput.tsx` with your AI API call
-2. Update the response generation logic
-3. Consider adding streaming responses for better UX
+1. **sendMessage Action**: The app calls your existing `sendMessage` Hasura action which handles both storing the user message and generating the bot response
+2. **Real-time Updates**: Uses GraphQL subscriptions for instant message delivery
+3. **Authentication**: Integrates with Nhost auth for secure user management
+4. **Schema Compatibility**: Matches your exact database schema with `is_from_bot` and `sender_type` fields
 
 ## Customization
 
