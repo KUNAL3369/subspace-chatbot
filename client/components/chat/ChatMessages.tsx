@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { useSubscription } from "@apollo/client";
+import { useQuery } from "@apollo/client";
 import { Bot, User } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { SUBSCRIBE_TO_MESSAGES } from "@/lib/graphql";
+import { GET_MESSAGES } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Message {
@@ -20,11 +20,12 @@ interface ChatMessagesProps {
 }
 
 export function ChatMessages({ chatId }: ChatMessagesProps) {
-  const { data: messagesData, loading: messagesLoading } = useSubscription(
-    SUBSCRIBE_TO_MESSAGES,
+  const { data: messagesData, loading: messagesLoading } = useQuery(
+    GET_MESSAGES,
     {
       variables: { chat_id: chatId },
       skip: !chatId,
+      pollInterval: 2000, // Poll every 2 seconds for updates
     },
   );
 
