@@ -1,9 +1,9 @@
 import { NhostClient } from "@nhost/nhost-js";
 
-// Replace these with your actual Nhost project details
+// Nhost project configuration
 const nhost = new NhostClient({
-  subdomain: import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain",
-  region: import.meta.env.VITE_NHOST_REGION || "us-east-1",
+  subdomain: import.meta.env.VITE_NHOST_SUBDOMAIN || "yvmegydgacgqiqxlffrr",
+  region: import.meta.env.VITE_NHOST_REGION || "ap-south-1",
 });
 
 export { nhost };
