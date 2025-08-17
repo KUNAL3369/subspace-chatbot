@@ -99,6 +99,28 @@ export function ChatSidebar({
     }
   };
 
+  const handleDeleteChat = async (chatId: string, chatTitle: string) => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete "${chatTitle || 'New Chat'}"? This action cannot be undone.`
+    );
+
+    if (!confirmDelete) return;
+
+    try {
+      await deleteChat({
+        variables: { id: chatId }
+      });
+
+      // If the deleted chat was selected, clear the selection
+      if (selectedChatId === chatId) {
+        onChatSelect('');
+      }
+    } catch (error) {
+      console.error("Error deleting chat:", error);
+      alert("Failed to delete chat. Please try again.");
+    }
+  };
+
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
