@@ -11,12 +11,12 @@ import { getMainDefinition } from "@apollo/client/utilities";
 import { nhost } from "./nhost";
 
 const httpLink = createHttpLink({
-  uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
+  uri: `https://${import.meta.env.VITE_NHOST_SUBDOMAIN || "yvmegydgacgqiqxlffrr"}.hasura.${import.meta.env.VITE_NHOST_REGION || "ap-south-1"}.nhost.run/v1/graphql`,
 });
 
 const wsLink = new GraphQLWsLink(
   createClient({
-    url: `wss://${import.meta.env.VITE_NHOST_SUBDOMAIN || "your-subdomain"}.hasura.${import.meta.env.VITE_NHOST_REGION || "us-east-1"}.nhost.run/v1/graphql`,
+    url: `wss://${import.meta.env.VITE_NHOST_SUBDOMAIN || "yvmegydgacgqiqxlffrr"}.hasura.${import.meta.env.VITE_NHOST_REGION || "ap-south-1"}.nhost.run/v1/graphql`,
     connectionParams: () => {
       const token = nhost.auth.getAccessToken();
       return {
