@@ -166,7 +166,7 @@ export function ChatSidebar({
                         {chat.title || "New Chat"}
                       </p>
                       <p className="text-sm text-gray-500 mt-1">
-                        {formatTime(chat.created_at)}
+                        {formatTime(chat.updated_at)}
                       </p>
                     </div>
                   </div>
