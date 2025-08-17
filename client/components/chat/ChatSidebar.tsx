@@ -180,7 +180,7 @@ export function ChatSidebar({
                   key={chat.id}
                   onClick={() => onChatSelect(chat.id)}
                   className={cn(
-                    "w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200",
+                    "group w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200",
                     selectedChatId === chat.id
                       ? "bg-blue-100 border-l-4 border-blue-600"
                       : "bg-white",
