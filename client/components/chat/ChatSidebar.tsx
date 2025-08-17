@@ -112,22 +112,24 @@ export function ChatSidebar({
     }
   };
 
-  const handleDeleteChat = async (chatId: string, chatTitle: string) => {
-    const confirmDelete = window.confirm(
-      `Are you sure you want to delete "${chatTitle || 'New Chat'}"? This action cannot be undone.`
-    );
+  const handleDeleteClick = (chatId: string, chatTitle: string | null) => {
+    setChatToDelete({ id: chatId, title: chatTitle });
+  };
 
-    if (!confirmDelete) return;
+  const handleConfirmDelete = async () => {
+    if (!chatToDelete) return;
 
     try {
       await deleteChat({
-        variables: { id: chatId }
+        variables: { id: chatToDelete.id }
       });
 
       // If the deleted chat was selected, clear the selection
-      if (selectedChatId === chatId) {
+      if (selectedChatId === chatToDelete.id) {
         onChatSelect('');
       }
+
+      setChatToDelete(null);
     } catch (error) {
       console.error("Error deleting chat:", error);
 
@@ -149,6 +151,7 @@ export function ChatSidebar({
 
       const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
       alert(`Failed to delete chat: ${errorMsg}\n\nPlease check the console and ensure you have delete permissions.`);
+      setChatToDelete(null);
     }
   };
 
