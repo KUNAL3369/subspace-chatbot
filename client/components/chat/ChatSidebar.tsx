@@ -21,10 +21,8 @@ interface ChatSidebarProps {
 }
 
 export function ChatSidebar({ selectedChatId, onChatSelect, onNewChat }: ChatSidebarProps) {
-  const { data: chatsData, loading: chatsLoading } = useQuery(GET_CHATS)
-  const [insertChat] = useMutation(INSERT_CHAT_ONE, {
-    refetchQueries: [GET_CHATS]
-  })
+  const { data: chatsData, loading: chatsLoading } = useSubscription(SUBSCRIBE_TO_CHATS)
+  const [insertChat] = useMutation(INSERT_CHAT_ONE)
   const { signOut } = useSignOut()
   const user = useUserData()
 
