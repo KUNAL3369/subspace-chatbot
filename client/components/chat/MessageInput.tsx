@@ -42,22 +42,22 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         chat_id: chatId,
         user_id: user?.id,
         created_at: new Date().toISOString(),
-        __typename: "messages"
+        __typename: "messages",
       };
 
       // Update Apollo cache to show user message immediately
       client.cache.updateQuery(
         {
           query: GET_MESSAGES,
-          variables: { chat_id: chatId }
+          variables: { chat_id: chatId },
         },
         (data) => {
           if (!data) return data;
           return {
             ...data,
-            messages: [...(data.messages || []), userMessageData]
+            messages: [...(data.messages || []), userMessageData],
           };
-        }
+        },
       );
 
       // 2. Call sendMessage action
@@ -71,7 +71,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       // 3. Refresh messages to get both user message and bot response from server
       // This will replace our optimistic update with real data
       await client.refetchQueries({
-        include: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }]
+        include: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }],
       });
 
       onMessageSent?.();
@@ -82,39 +82,62 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       client.cache.updateQuery(
         {
           query: GET_MESSAGES,
-          variables: { chat_id: chatId }
+          variables: { chat_id: chatId },
         },
         (data) => {
           if (!data) return data;
           return {
             ...data,
-            messages: (data.messages || []).filter(msg => msg.id !== tempUserMessageId)
+            messages: (data.messages || []).filter(
+              (msg) => msg.id !== tempUserMessageId,
+            ),
           };
-        }
+        },
       );
 
       if (error.graphQLErrors) {
-        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
+        console.error(
+          "GraphQL errors:",
+          JSON.stringify(error.graphQLErrors, null, 2),
+        );
         error.graphQLErrors.forEach((gqlError, index) => {
-          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
-            message: gqlError.message,
-            locations: gqlError.locations,
-            path: gqlError.path,
-            extensions: gqlError.extensions
-          }, null, 2));
+          console.error(
+            `GraphQL Error ${index + 1}:`,
+            JSON.stringify(
+              {
+                message: gqlError.message,
+                locations: gqlError.locations,
+                path: gqlError.path,
+                extensions: gqlError.extensions,
+              },
+              null,
+              2,
+            ),
+          );
         });
       }
 
       if (error.networkError) {
-        console.error("Network error:", JSON.stringify(error.networkError, null, 2));
+        console.error(
+          "Network error:",
+          JSON.stringify(error.networkError, null, 2),
+        );
         if (error.networkError.result) {
-          console.error("Network error result:", JSON.stringify(error.networkError.result, null, 2));
+          console.error(
+            "Network error result:",
+            JSON.stringify(error.networkError.result, null, 2),
+          );
         }
       }
 
       // Show user-friendly error
-      const errorMsg = error.graphQLErrors?.[0]?.message || error.networkError?.message || "Unknown error";
-      alert(`Failed to send message: ${errorMsg}\n\nPlease check the console for more details.`);
+      const errorMsg =
+        error.graphQLErrors?.[0]?.message ||
+        error.networkError?.message ||
+        "Unknown error";
+      alert(
+        `Failed to send message: ${errorMsg}\n\nPlease check the console for more details.`,
+      );
 
       setMessage(userMessage); // Restore message on error
     } finally {
@@ -149,8 +172,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                 disabled={isSubmitting}
                 rows={1}
                 style={{
-                  height: 'auto',
-                  minHeight: '44px'
+                  height: "auto",
+                  minHeight: "44px",
                 }}
               />
             </div>
@@ -163,16 +186,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                 "h-10 w-10 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md flex-shrink-0",
                 message.trim() && !isSubmitting
                   ? "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 scale-100"
-                  : "bg-gray-300 hover:bg-gray-400 scale-95"
+                  : "bg-gray-300 hover:bg-gray-400 scale-95",
               )}
             >
               {isSubmitting ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
-                <Send className={cn(
-                  "w-5 h-5 transition-transform duration-200",
-                  message.trim() ? "text-white" : "text-gray-500"
-                )} />
+                <Send
+                  className={cn(
+                    "w-5 h-5 transition-transform duration-200",
+                    message.trim() ? "text-white" : "text-gray-500",
+                  )}
+                />
               )}
             </Button>
           </div>
@@ -181,21 +206,32 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           <div className="flex justify-between items-center mt-3 px-2">
             <div className="flex items-center gap-4 text-xs text-gray-500">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Enter</kbd>
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">
+                  Enter
+                </kbd>
                 to send
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Shift</kbd>
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">
+                  Shift
+                </kbd>
                 +
-                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Enter</kbd>
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">
+                  Enter
+                </kbd>
                 for new line
               </span>
             </div>
-            <span className={cn(
-              "text-xs transition-colors duration-200",
-              message.length > 1800 ? "text-orange-500" :
-              message.length > 1900 ? "text-red-500" : "text-gray-500"
-            )}>
+            <span
+              className={cn(
+                "text-xs transition-colors duration-200",
+                message.length > 1800
+                  ? "text-orange-500"
+                  : message.length > 1900
+                    ? "text-red-500"
+                    : "text-gray-500",
+              )}
+            >
               {message.length}/2000
             </span>
           </div>

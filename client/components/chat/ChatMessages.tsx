@@ -100,14 +100,16 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                 Ready to chat!
               </h3>
               <p className="text-gray-600 text-lg leading-relaxed max-w-md mx-auto">
-                Send a message to start an intelligent conversation with your AI assistant.
+                Send a message to start an intelligent conversation with your AI
+                assistant.
               </p>
             </div>
           ) : (
             <div className="space-y-4">
               {messages.map((message, index) => {
                 const isBot = message.is_from_bot;
-                const showAvatar = index === 0 || messages[index - 1]?.is_from_bot !== isBot;
+                const showAvatar =
+                  index === 0 || messages[index - 1]?.is_from_bot !== isBot;
 
                 return (
                   <div
@@ -124,7 +126,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                         showAvatar ? "opacity-100" : "opacity-0",
                         isBot
                           ? "bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
-                          : "bg-gradient-to-br from-gray-600 to-gray-700 shadow-lg"
+                          : "bg-gradient-to-br from-gray-600 to-gray-700 shadow-lg",
                       )}
                     >
                       {isBot ? (
@@ -138,7 +140,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                     <div
                       className={cn(
                         "max-w-[75%] md:max-w-[60%] lg:max-w-[50%] group",
-                        !isBot ? "items-end" : "items-start"
+                        !isBot ? "items-end" : "items-start",
                       )}
                     >
                       <div
@@ -146,7 +148,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                           "px-4 py-3 rounded-2xl shadow-sm relative transition-all duration-200 hover:shadow-md",
                           isBot
                             ? "bg-white border border-gray-200 text-gray-900 rounded-bl-md"
-                            : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md"
+                            : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
                         )}
                       >
                         <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
@@ -157,7 +159,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                         <div
                           className={cn(
                             "flex items-center gap-2 mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
-                            isBot ? "text-gray-500" : "text-blue-100"
+                            isBot ? "text-gray-500" : "text-blue-100",
                           )}
                         >
                           <span>{formatTime(message.created_at)}</span>
@@ -175,12 +177,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                             "absolute bottom-0 w-4 h-4 transform",
                             isBot
                               ? "-left-2 bg-white border-l border-b border-gray-200 rounded-bl-full rotate-0"
-                              : "-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0"
+                              : "-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0",
                           )}
                           style={{
                             clipPath: isBot
                               ? "polygon(0 0, 100% 100%, 0 100%)"
-                              : "polygon(100% 0, 0 100%, 100% 100%)"
+                              : "polygon(100% 0, 0 100%, 100% 100%)",
                           }}
                         />
                       </div>

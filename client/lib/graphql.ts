@@ -10,7 +10,7 @@ export const INSERT_CHAT_ONE = gql`
       user_id
     }
   }
-`
+`;
 
 export const DELETE_CHAT = gql`
   mutation DeleteChat($id: uuid!) {
@@ -18,7 +18,7 @@ export const DELETE_CHAT = gql`
       id
     }
   }
-`
+`;
 
 export const UPDATE_CHAT = gql`
   mutation UpdateChat($id: uuid!, $title: String!) {

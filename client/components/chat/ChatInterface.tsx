@@ -1,13 +1,13 @@
-import { useState } from 'react'
-import { useAuthenticationStatus } from '@nhost/react'
-import { ChatSidebar } from './ChatSidebar'
-import { ChatMessages } from './ChatMessages'
-import { MessageInput } from './MessageInput'
-import { AuthForm } from '../auth/AuthForm'
+import { useState } from "react";
+import { useAuthenticationStatus } from "@nhost/react";
+import { ChatSidebar } from "./ChatSidebar";
+import { ChatMessages } from "./ChatMessages";
+import { MessageInput } from "./MessageInput";
+import { AuthForm } from "../auth/AuthForm";
 
 export function ChatInterface() {
-  const { isAuthenticated, isLoading } = useAuthenticationStatus()
-  const [selectedChatId, setSelectedChatId] = useState<string>()
+  const { isAuthenticated, isLoading } = useAuthenticationStatus();
+  const [selectedChatId, setSelectedChatId] = useState<string>();
 
   if (isLoading) {
     return (
@@ -17,20 +17,20 @@ export function ChatInterface() {
           <p className="text-gray-600">Loading...</p>
         </div>
       </div>
-    )
+    );
   }
 
   if (!isAuthenticated) {
-    return <AuthForm />
+    return <AuthForm />;
   }
 
   const handleChatSelect = (chatId: string) => {
-    setSelectedChatId(chatId)
-  }
+    setSelectedChatId(chatId);
+  };
 
   const handleNewChat = () => {
     // New chat created, selectedChatId will be updated by handleChatSelect
-  }
+  };
 
   return (
     <div className="h-screen flex bg-gray-50 chat-container">
@@ -58,11 +58,23 @@ export function ChatInterface() {
         <div className="md:hidden bg-white border-b border-gray-200 p-4 flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <button className="p-2 hover:bg-gray-100 rounded-lg">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              <svg
+                className="w-6 h-6"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 6h16M4 12h16M4 18h16"
+                />
               </svg>
             </button>
-            <h1 className="text-lg font-semibold text-gray-900">AI Assistant</h1>
+            <h1 className="text-lg font-semibold text-gray-900">
+              AI Assistant
+            </h1>
           </div>
         </div>
 
@@ -75,5 +87,5 @@ export function ChatInterface() {
         />
       </div>
     </div>
-  )
+  );
 }

@@ -26,7 +26,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useSignOut, useUserData } from "@nhost/react";
-import { GET_CHATS, INSERT_CHAT_ONE, DELETE_CHAT, UPDATE_CHAT } from "@/lib/graphql";
+import {
+  GET_CHATS,
+  INSERT_CHAT_ONE,
+  DELETE_CHAT,
+  UPDATE_CHAT,
+} from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Chat {
@@ -269,10 +274,10 @@ export function ChatSidebar({
               <MessageCircle className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-gray-900">
-                AI Assistant
-              </h1>
-              <p className="text-xs text-gray-600">Your intelligent companion</p>
+              <h1 className="text-xl font-bold text-gray-900">AI Assistant</h1>
+              <p className="text-xs text-gray-600">
+                Your intelligent companion
+              </p>
             </div>
           </div>
         </div>
@@ -303,9 +308,12 @@ export function ChatSidebar({
               <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <MessageCircle className="w-8 h-8 text-gray-400" />
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No chats yet</h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No chats yet
+              </h3>
               <p className="text-sm text-gray-600 leading-relaxed">
-                Click "Start New Chat" above to begin your first conversation with AI Assistant.
+                Click "Start New Chat" above to begin your first conversation
+                with AI Assistant.
               </p>
             </div>
           ) : (
@@ -324,14 +332,17 @@ export function ChatSidebar({
                   <div className="flex items-start justify-between">
                     <div className="min-w-0 flex-1">
                       {editingChatId === chat.id ? (
-                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                        <div
+                          className="flex items-center gap-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Input
                             value={editingTitle}
                             onChange={(e) => setEditingTitle(e.target.value)}
                             onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
+                              if (e.key === "Enter") {
                                 handleSaveEdit();
-                              } else if (e.key === 'Escape') {
+                              } else if (e.key === "Escape") {
                                 handleCancelEdit();
                               }
                             }}
@@ -407,7 +418,7 @@ export function ChatSidebar({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-gray-900 truncate">
-                {user?.email?.split('@')[0] || "User"}
+                {user?.email?.split("@")[0] || "User"}
               </p>
               <p className="text-xs text-gray-600">Online</p>
             </div>

@@ -10,6 +10,7 @@ A modern, full-stack chat application with AI assistant capabilities, built with
 ## ✨ Features
 
 ### 🎯 Core Functionality
+
 - **Real-time Messaging** - Instant message delivery with polling updates
 - **User Authentication** - Secure login/signup with Nhost
 - **Chat Management** - Create, rename, and delete chat conversations
@@ -17,6 +18,7 @@ A modern, full-stack chat application with AI assistant capabilities, built with
 - **Responsive Design** - Works perfectly on desktop, tablet, and mobile
 
 ### 🎨 Modern UI/UX
+
 - **Bubble-style Messages** - WhatsApp-inspired message bubbles with tails
 - **Smart Avatars** - Dynamic user and bot avatars with gradients
 - **Smooth Animations** - Hover effects, transitions, and micro-interactions
@@ -24,6 +26,7 @@ A modern, full-stack chat application with AI assistant capabilities, built with
 - **Dark/Light Modes** - Automatic theme switching capabilities
 
 ### 🛠 Technical Features
+
 - **GraphQL Integration** - Efficient data fetching and mutations
 - **Real-time Updates** - Live chat list and message updates
 - **Type Safety** - Full TypeScript coverage
@@ -33,6 +36,7 @@ A modern, full-stack chat application with AI assistant capabilities, built with
 ## 🚀 Technologies Used
 
 ### Frontend Stack
+
 - **React 18** - Modern React with hooks and concurrent features
 - **TypeScript** - Type-safe development experience
 - **Tailwind CSS** - Utility-first CSS framework for rapid styling
@@ -41,12 +45,14 @@ A modern, full-stack chat application with AI assistant capabilities, built with
 - **React Router** - Client-side routing for SPA
 
 ### Backend & Data
+
 - **Nhost** - Backend-as-a-Service with authentication
 - **GraphQL** - Efficient API layer with Apollo Client
 - **PostgreSQL** - Reliable database through Nhost
 - **Real-time Subscriptions** - Live data updates
 
 ### Development Tools
+
 - **Vite** - Fast build tool and development server
 - **ESLint & Prettier** - Code quality and formatting
 - **Vitest** - Unit testing framework
@@ -63,12 +69,14 @@ Before you begin, ensure you have:
 ## ⚙️ Setup Instructions
 
 ### 1. Clone the Repository
+
 ```bash
 git clone <your-repo-url>
 cd ai-assistant-chat
 ```
 
 ### 2. Install Dependencies
+
 ```bash
 pnpm install
 ```
@@ -76,11 +84,13 @@ pnpm install
 ### 3. Configure Nhost Backend
 
 #### Create Nhost Project
+
 1. Go to [Nhost Console](https://app.nhost.io)
 2. Create a new project
 3. Note your subdomain and region
 
 #### Set up Database Tables
+
 Execute these SQL commands in your Nhost SQL editor:
 
 ```sql
@@ -93,7 +103,7 @@ CREATE TABLE chats (
   updated_at timestamptz DEFAULT now()
 );
 
--- Create messages table  
+-- Create messages table
 CREATE TABLE messages (
   id uuid DEFAULT gen_random_uuid() PRIMARY KEY,
   chat_id uuid REFERENCES chats(id) ON DELETE CASCADE,
@@ -112,19 +122,23 @@ CREATE INDEX idx_messages_created_at ON messages(created_at);
 ```
 
 #### Configure Permissions
+
 Set up these permissions in Nhost console:
 
 **For `chats` table:**
+
 - **Select**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 - **Insert**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 - **Update**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 - **Delete**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 
 **For `messages` table:**
+
 - **Select**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 - **Insert**: `{"user_id":{"_eq":"X-Hasura-User-Id"}}`
 
 ### 4. Environment Configuration
+
 ```bash
 # Copy environment template
 cp .env.example .env
@@ -135,6 +149,7 @@ VITE_NHOST_REGION=your-region
 ```
 
 ### 5. Start Development Server
+
 ```bash
 pnpm dev
 ```
@@ -144,12 +159,14 @@ The application will be available at `http://localhost:8080`
 ## 🎮 How to Use
 
 ### Getting Started
+
 1. **Sign Up/Login** - Create account or sign in with existing credentials
 2. **Start New Chat** - Click "Start New Chat" button in sidebar
 3. **Send Messages** - Type in the input box and press Enter
 4. **Manage Chats** - Hover over chats to rename or delete them
 
 ### Keyboard Shortcuts
+
 - **Enter** - Send message
 - **Shift + Enter** - New line in message
 - **Escape** - Cancel chat editing
@@ -157,17 +174,20 @@ The application will be available at `http://localhost:8080`
 ### Features Overview
 
 #### Chat Management
+
 - **Create**: Click "Start New Chat" button
 - **Rename**: Hover over chat → click edit icon → enter new name
 - **Delete**: Hover over chat → click delete icon → confirm deletion
 
 #### Messaging
+
 - **Send Text**: Type message and press Enter
 - **Multi-line**: Use Shift+Enter for line breaks
 - **Character Limit**: 2000 characters per message
 - **Message History**: All messages are preserved
 
 #### Interface Features
+
 - **Responsive Design**: Works on all screen sizes
 - **Real-time Updates**: Messages appear instantly
 - **Smooth Scrolling**: Auto-scroll to latest messages
@@ -196,6 +216,7 @@ The application will be available at `http://localhost:8080`
 ## 🎨 UI Components
 
 ### Core Chat Components
+
 - **`ChatInterface`** - Main chat application container
 - **`ChatSidebar`** - Left sidebar with chat list and user info
 - **`ChatMessages`** - Message display area with bubbles
@@ -203,6 +224,7 @@ The application will be available at `http://localhost:8080`
 - **`AuthForm`** - Login and signup forms
 
 ### Key Features
+
 - **Bubble Messages** - Modern WhatsApp-style message bubbles
 - **Smart Avatars** - Gradient avatars for users and bot
 - **Inline Editing** - Rename chats without popups
@@ -212,6 +234,7 @@ The application will be available at `http://localhost:8080`
 ## 🚀 Deployment
 
 ### Build for Production
+
 ```bash
 pnpm build
 ```
@@ -219,18 +242,21 @@ pnpm build
 ### Deploy Options
 
 #### Netlify (Recommended)
+
 1. Connect your GitHub repository
 2. Set build command: `pnpm build`
 3. Set publish directory: `dist/spa`
 4. Add environment variables in Netlify dashboard
 
 #### Vercel
+
 1. Import project from GitHub
 2. Framework preset: "Vite"
 3. Build command: `pnpm build`
 4. Output directory: `dist/spa`
 
 #### Manual Deployment
+
 ```bash
 pnpm build
 # Upload dist/spa folder to your hosting provider
@@ -239,6 +265,7 @@ pnpm build
 ## 🔧 Development
 
 ### Available Scripts
+
 ```bash
 pnpm dev          # Start development server
 pnpm build        # Build for production
@@ -250,16 +277,19 @@ pnpm format.fix   # Format code with Prettier
 ### Adding New Features
 
 #### New UI Components
+
 1. Create component in `client/components/`
 2. Export from appropriate `index.ts`
 3. Add to Storybook if needed
 
 #### New GraphQL Operations
+
 1. Add query/mutation to `client/lib/graphql.ts`
 2. Export from component index files
 3. Use in components with Apollo hooks
 
 #### Styling Guidelines
+
 - Use Tailwind classes for styling
 - Follow existing color scheme and spacing
 - Ensure responsive design with mobile-first approach
