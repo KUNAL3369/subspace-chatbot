@@ -299,10 +299,14 @@ export function ChatSidebar({
               ))}
             </div>
           ) : chats.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              <MessageCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
-              <p className="text-sm">No chats yet</p>
-              <p className="text-xs">Start a new conversation</p>
+            <div className="text-center py-12 px-4">
+              <div className="w-16 h-16 bg-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <MessageCircle className="w-8 h-8 text-gray-400" />
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">No chats yet</h3>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                Click "Start New Chat" above to begin your first conversation with AI Assistant.
+              </p>
             </div>
           ) : (
             <div className="space-y-1">
