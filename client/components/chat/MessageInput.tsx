@@ -150,83 +150,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
       onMessageSent?.();
     } catch (error) {
-      console.error("Error sending message:", error);
-      console.log("Full error object:", JSON.stringify(error, Object.getOwnPropertyNames(error), 2));
+      console.error("Unexpected error in message handling:", error);
 
-      // Check if this is a network connectivity issue
-      const isNetworkError = error.message?.includes('Failed to fetch') ||
-                           error.networkError?.message?.includes('Failed to fetch') ||
-                           !navigator.onLine;
+      // This shouldn't happen since we've handled errors in the inner try-catch
+      // But if it does, just log it and let the optimistic update remain
+      console.log("User message should still be visible due to optimistic update");
 
-      if (isNetworkError) {
-        console.warn("Network connectivity issue detected");
-
-        // Keep the optimistic update in place - fallback should have handled it
-        console.log("Fallback mechanism should have handled the message");
-        return;
-      }
-
-      // For other errors, remove optimistic update
-      client.cache.updateQuery(
-        {
-          query: GET_MESSAGES,
-          variables: { chat_id: chatId },
-        },
-        (data) => {
-          if (!data) return data;
-          return {
-            ...data,
-            messages: (data.messages || []).filter(
-              (msg) => msg.id !== tempUserMessageId,
-            ),
-          };
-        },
-      );
-
-      // Enhanced error logging
-      console.log("Error details:");
-      console.log("- GraphQL errors:", error.graphQLErrors);
-      console.log("- Network error:", error.networkError);
-      console.log("- Error message:", error.message);
-      console.log("- Error name:", error.name);
-
-      if (error.graphQLErrors && error.graphQLErrors.length > 0) {
-        console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
-        error.graphQLErrors.forEach((gqlError, index) => {
-          console.error(`GraphQL Error ${index + 1}:`, JSON.stringify({
-            message: gqlError.message,
-            locations: gqlError.locations,
-            path: gqlError.path,
-            extensions: gqlError.extensions
-          }, null, 2));
-        });
-      }
-
-      if (error.networkError) {
-        console.error("Network error details:", JSON.stringify(error.networkError, null, 2));
-        if (error.networkError.result) {
-          console.error("Network error result:", JSON.stringify(error.networkError.result, null, 2));
-        }
-      }
-
-      // Provide more specific error messages
-      let errorMsg = "Unknown error";
-      if (error.graphQLErrors?.length > 0) {
-        errorMsg = error.graphQLErrors[0].message;
-      } else if (error.networkError?.message) {
-        errorMsg = error.networkError.message;
-      } else if (error.message) {
-        errorMsg = error.message;
-      }
-
-      // Check if sendMessage action doesn't exist
-      if (errorMsg.includes("sendMessage") && errorMsg.includes("not found")) {
-        alert(`The sendMessage action is not configured in your Hasura backend.\n\nError: ${errorMsg}\n\nPlease set up the sendMessage action in your Nhost console.`);
-      } else {
-        alert(`Failed to send message: ${errorMsg}\n\nPlease check the console for more details.`);
-      }
-
-      setMessage(userMessage); // Restore message on error
+      // Don't restore the message since optimistic update should be showing it
+      // setMessage(userMessage);
     } finally {
       setIsSubmitting(false);
     }
