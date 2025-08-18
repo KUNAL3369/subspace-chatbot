@@ -18,9 +18,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
-  const [sendMessage] = useMutation(SEND_MESSAGE, {
-    refetchQueries: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }],
-  });
+  const client = useApolloClient();
+  const [sendMessage] = useMutation(SEND_MESSAGE);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
