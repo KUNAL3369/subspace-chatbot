@@ -13,6 +13,7 @@ export { apolloClient } from "../../lib/apollo";
 export {
   INSERT_CHAT_ONE,
   DELETE_CHAT,
+  UPDATE_CHAT,
   INSERT_MESSAGE,
   GET_CHATS,
   GET_MESSAGES,
