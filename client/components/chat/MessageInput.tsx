@@ -29,26 +29,69 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     setMessage("");
     setIsSubmitting(true);
 
+    // Generate temporary ID for optimistic update
+    const tempUserMessageId = `temp-user-${Date.now()}`;
+
     try {
-      // Insert user message directly
-      await insertMessage({
+      // 1. Immediately show user message optimistically
+      const userMessageData = {
+        id: tempUserMessageId,
+        content: userMessage,
+        is_from_bot: false,
+        sender_type: "user",
+        chat_id: chatId,
+        user_id: user?.id,
+        created_at: new Date().toISOString(),
+        __typename: "messages"
+      };
+
+      // Update Apollo cache to show user message immediately
+      client.cache.updateQuery(
+        {
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId }
+        },
+        (data) => {
+          if (!data) return data;
+          return {
+            ...data,
+            messages: [...(data.messages || []), userMessageData]
+          };
+        }
+      );
+
+      // 2. Call sendMessage action
+      const response = await sendMessage({
         variables: {
-          object: {
-            chat_id: chatId,
-            content: userMessage,
-            is_from_bot: false,
-            sender_type: "user",
-            user_id: user?.id,
-          },
+          chat_id: chatId,
+          message: userMessage,
         },
       });
 
-      // TODO: Add bot response generation here or via backend trigger
-      // For now, just inserting the user message
+      // 3. Refresh messages to get both user message and bot response from server
+      // This will replace our optimistic update with real data
+      await client.refetchQueries({
+        include: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }]
+      });
 
       onMessageSent?.();
     } catch (error) {
       console.error("Error sending message:", error);
+
+      // Remove optimistic update on error
+      client.cache.updateQuery(
+        {
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId }
+        },
+        (data) => {
+          if (!data) return data;
+          return {
+            ...data,
+            messages: (data.messages || []).filter(msg => msg.id !== tempUserMessageId)
+          };
+        }
+      );
 
       if (error.graphQLErrors) {
         console.error("GraphQL errors:", JSON.stringify(error.graphQLErrors, null, 2));
