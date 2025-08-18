@@ -50,36 +50,38 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     // Generate temporary ID for optimistic update
     const tempUserMessageId = `temp-user-${Date.now()}`;
 
+    // 1. Immediately show user message optimistically (this always happens first)
+    const userMessageData = {
+      id: tempUserMessageId,
+      content: userMessage,
+      is_from_bot: false,
+      sender_type: "user",
+      chat_id: chatId,
+      user_id: user?.id,
+      created_at: new Date().toISOString(),
+      __typename: "messages",
+    };
+
+    // Update Apollo cache to show user message immediately
+    client.cache.updateQuery(
+      {
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+      },
+      (data) => {
+        if (!data) return data;
+        return {
+          ...data,
+          messages: [...(data.messages || []), userMessageData],
+        };
+      },
+    );
+
+    // 2. Try backend operations (but don't let them interfere with UI)
     try {
-      // 1. Immediately show user message optimistically
-      const userMessageData = {
-        id: tempUserMessageId,
-        content: userMessage,
-        is_from_bot: false,
-        sender_type: "user",
-        chat_id: chatId,
-        user_id: user?.id,
-        created_at: new Date().toISOString(),
-        __typename: "messages",
-      };
-
-      // Update Apollo cache to show user message immediately
-      client.cache.updateQuery(
-        {
-          query: GET_MESSAGES,
-          variables: { chat_id: chatId },
-        },
-        (data) => {
-          if (!data) return data;
-          return {
-            ...data,
-            messages: [...(data.messages || []), userMessageData],
-          };
-        },
-      );
-
-      // 2. Try to call sendMessage action, with fallback to direct insertion
+      // First try the sendMessage action
       try {
+        console.log("Attempting sendMessage action...");
         const response = await sendMessage({
           variables: {
             chat_id: chatId,
@@ -87,6 +89,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           },
         });
 
+        console.log("sendMessage action succeeded, refreshing messages...");
         // If successful, refresh messages to get server response
         const { data: updatedData } = await client.query({
           query: GET_MESSAGES,
@@ -101,9 +104,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         });
 
       } catch (actionError) {
-        console.warn("sendMessage action failed, falling back to direct insertion:", actionError);
+        console.warn("sendMessage action failed, using fallback:", actionError);
 
-        // Fallback: Insert user message directly and simulate bot response
+        // Fallback: Insert user message directly (replacing optimistic update with real data)
         await insertMessageFallback({
           variables: {
             object: {
@@ -137,7 +140,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         // Show one-time setup notice
         if (!localStorage.getItem('sendMessageNoticeShown')) {
-          alert("⚠️ sendMessage action not configured\n\nThe chat is working in fallback mode with simulated responses. For real AI responses, please set up the sendMessage Hasura action in your Nhost console.\n\nSee SENDMESSAGE_SETUP.md for instructions.");
+          console.log("Showing sendMessage setup notice");
+          setTimeout(() => {
+            alert("⚠️ sendMessage action not configured\n\nThe chat is working in fallback mode with simulated responses. For real AI responses, please set up the sendMessage Hasura action in your Nhost console.\n\nSee SENDMESSAGE_SETUP.md for instructions.");
+          }, 500);
           localStorage.setItem('sendMessageNoticeShown', 'true');
         }
       }
