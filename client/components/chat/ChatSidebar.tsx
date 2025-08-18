@@ -399,23 +399,25 @@ export function ChatSidebar({
       </ScrollArea>
 
       {/* User Section */}
-      <div className="p-4 border-t border-gray-200">
+      <div className="p-4 border-t border-gray-100 bg-gray-50">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
-              <User className="w-4 h-4 text-gray-600" />
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-gray-600 to-gray-700 rounded-xl flex items-center justify-center shadow-sm">
+              <User className="w-5 h-5 text-white" />
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">
-                {user?.email || "User"}
+              <p className="text-sm font-semibold text-gray-900 truncate">
+                {user?.email?.split('@')[0] || "User"}
               </p>
+              <p className="text-xs text-gray-600">Online</p>
             </div>
           </div>
           <Button
             variant="ghost"
             size="sm"
             onClick={signOut}
-            className="text-gray-500 hover:text-gray-700"
+            className="text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors duration-200"
+            title="Sign out"
           >
             <LogOut className="w-4 h-4" />
           </Button>
