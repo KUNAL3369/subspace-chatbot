@@ -91,38 +91,71 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   }
 
   return (
-    <div className="border-t border-gray-200 bg-white p-4">
-      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
-        <div className="flex space-x-3">
-          <div className="flex-1 relative">
-            <Textarea
-              ref={textareaRef}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type your message..."
-              className="min-h-[50px] max-h-32 resize-none border-gray-300 focus:border-blue-500 focus:ring-blue-500 pr-12"
-              disabled={isSubmitting}
-            />
-            <div className="absolute right-2 bottom-2">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={!message.trim() || isSubmitting}
-                className="h-8 w-8 p-0 bg-blue-600 hover:bg-blue-700"
-              >
-                {isSubmitting ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-              </Button>
+    <div className="border-t border-gray-200 bg-white p-4 shadow-lg">
+      <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
+        <div className="relative">
+          <div className="flex items-end gap-3 bg-gray-50 rounded-2xl border border-gray-200 p-3 transition-all duration-200 focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-50">
+            <div className="flex-1 relative">
+              <Textarea
+                ref={textareaRef}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type your message..."
+                className="min-h-[44px] max-h-32 resize-none border-0 bg-transparent placeholder:text-gray-500 focus:ring-0 focus:outline-none text-[15px] leading-relaxed py-2 px-0"
+                disabled={isSubmitting}
+                rows={1}
+                style={{
+                  height: 'auto',
+                  minHeight: '44px'
+                }}
+              />
             </div>
+
+            <Button
+              type="submit"
+              size="sm"
+              disabled={!message.trim() || isSubmitting}
+              className={cn(
+                "h-10 w-10 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md flex-shrink-0",
+                message.trim() && !isSubmitting
+                  ? "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 scale-100"
+                  : "bg-gray-300 hover:bg-gray-400 scale-95"
+              )}
+            >
+              {isSubmitting ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <Send className={cn(
+                  "w-5 h-5 transition-transform duration-200",
+                  message.trim() ? "text-white" : "text-gray-500"
+                )} />
+              )}
+            </Button>
           </div>
-        </div>
-        <div className="flex justify-between items-center mt-2 text-xs text-gray-500">
-          <span>Press Enter to send, Shift+Enter for new line</span>
-          <span>{message.length}/2000</span>
+
+          {/* Tips and character count */}
+          <div className="flex justify-between items-center mt-3 px-2">
+            <div className="flex items-center gap-4 text-xs text-gray-500">
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Enter</kbd>
+                to send
+              </span>
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Shift</kbd>
+                +
+                <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">Enter</kbd>
+                for new line
+              </span>
+            </div>
+            <span className={cn(
+              "text-xs transition-colors duration-200",
+              message.length > 1800 ? "text-orange-500" :
+              message.length > 1900 ? "text-red-500" : "text-gray-500"
+            )}>
+              {message.length}/2000
+            </span>
+          </div>
         </div>
       </form>
     </div>
