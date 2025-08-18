@@ -218,6 +218,35 @@ export function ChatSidebar({
     }
   };
 
+  const handleEditClick = (chatId: string, currentTitle: string | null) => {
+    setEditingChatId(chatId);
+    setEditingTitle(currentTitle || "New Chat");
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingChatId || !editingTitle.trim()) return;
+
+    try {
+      await updateChat({
+        variables: {
+          id: editingChatId,
+          title: editingTitle.trim(),
+        },
+      });
+
+      setEditingChatId(null);
+      setEditingTitle("");
+    } catch (error) {
+      console.error("Error updating chat title:", error);
+      alert("Failed to update chat title. Please try again.");
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingChatId(null);
+    setEditingTitle("");
+  };
+
   const formatTime = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
