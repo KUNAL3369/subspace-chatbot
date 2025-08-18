@@ -85,64 +85,112 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-white">
-      <ScrollArea className="flex-1 p-4">
-        <div className="max-w-3xl mx-auto space-y-6">
+    <div className="flex-1 flex flex-col bg-gradient-to-b from-gray-50 to-white relative">
+      <ScrollArea className="flex-1 p-4 chat-scrollbar">
+        <div className="max-w-4xl mx-auto space-y-4">
           {messages.length === 0 ? (
-            <div className="text-center py-12">
-              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-4">
-                <Bot className="w-6 h-6 text-blue-600" />
+            <div className="text-center py-16">
+              <div className="relative">
+                <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
+                  <Bot className="w-10 h-10 text-white" />
+                </div>
+                <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full border-4 border-white"></div>
               </div>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No messages yet
+              <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+                Ready to chat!
               </h3>
-              <p className="text-gray-600">
-                Send a message to start the conversation.
+              <p className="text-gray-600 text-lg leading-relaxed max-w-md mx-auto">
+                Send a message to start an intelligent conversation with your AI assistant.
               </p>
             </div>
           ) : (
-            messages.map((message) => (
-              <div
-                key={message.id}
-                className={cn(
-                  "flex space-x-3",
-                  !message.is_from_bot ? "justify-end" : "justify-start",
-                )}
-              >
-                {message.is_from_bot && (
-                  <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
-                    <Bot className="w-4 h-4 text-white" />
-                  </div>
-                )}
+            <div className="space-y-4">
+              {messages.map((message, index) => {
+                const isBot = message.is_from_bot;
+                const showAvatar = index === 0 || messages[index - 1]?.is_from_bot !== isBot;
 
-                <div
-                  className={cn(
-                    "max-w-2xl rounded-2xl px-4 py-3 break-words",
-                    !message.is_from_bot
-                      ? "bg-blue-600 text-white ml-12"
-                      : "bg-gray-100 text-gray-900 mr-12",
-                  )}
-                >
-                  <p className="whitespace-pre-wrap">{message.content}</p>
-                  <p
+                return (
+                  <div
+                    key={message.id}
                     className={cn(
-                      "text-xs mt-2 opacity-70",
-                      !message.is_from_bot ? "text-blue-100" : "text-gray-500",
+                      "flex items-end gap-3 group",
+                      !isBot ? "flex-row-reverse" : "flex-row",
                     )}
                   >
-                    {formatTime(message.created_at)}
-                  </p>
-                </div>
+                    {/* Avatar */}
+                    <div
+                      className={cn(
+                        "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-200",
+                        showAvatar ? "opacity-100" : "opacity-0",
+                        isBot
+                          ? "bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
+                          : "bg-gradient-to-br from-gray-600 to-gray-700 shadow-lg"
+                      )}
+                    >
+                      {isBot ? (
+                        <Bot className="w-5 h-5 text-white" />
+                      ) : (
+                        <User className="w-5 h-5 text-white" />
+                      )}
+                    </div>
 
-                {!message.is_from_bot && (
-                  <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center flex-shrink-0">
-                    <User className="w-4 h-4 text-gray-600" />
+                    {/* Message bubble */}
+                    <div
+                      className={cn(
+                        "max-w-[75%] md:max-w-[60%] lg:max-w-[50%] group",
+                        !isBot ? "items-end" : "items-start"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "px-4 py-3 rounded-2xl shadow-sm relative transition-all duration-200 hover:shadow-md",
+                          isBot
+                            ? "bg-white border border-gray-200 text-gray-900 rounded-bl-md"
+                            : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md"
+                        )}
+                      >
+                        <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                          {message.content}
+                        </p>
+
+                        {/* Timestamp */}
+                        <div
+                          className={cn(
+                            "flex items-center gap-2 mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
+                            isBot ? "text-gray-500" : "text-blue-100"
+                          )}
+                        >
+                          <span>{formatTime(message.created_at)}</span>
+                          {!isBot && (
+                            <div className="flex gap-1">
+                              <div className="w-1 h-1 bg-current rounded-full opacity-60"></div>
+                              <div className="w-1 h-1 bg-current rounded-full opacity-40"></div>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Speech bubble tail */}
+                        <div
+                          className={cn(
+                            "absolute bottom-0 w-4 h-4 transform",
+                            isBot
+                              ? "-left-2 bg-white border-l border-b border-gray-200 rounded-bl-full rotate-0"
+                              : "-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0"
+                          )}
+                          style={{
+                            clipPath: isBot
+                              ? "polygon(0 0, 100% 100%, 0 100%)"
+                              : "polygon(100% 0, 0 100%, 100% 100%)"
+                          }}
+                        />
+                      </div>
+                    </div>
                   </div>
-                )}
-              </div>
-            ))
+                );
+              })}
+            </div>
           )}
-          <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} className="h-4" />
         </div>
       </ScrollArea>
     </div>
