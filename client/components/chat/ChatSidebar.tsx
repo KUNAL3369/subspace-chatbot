@@ -53,6 +53,9 @@ export function ChatSidebar({
     title: string | null;
   } | null>(null);
 
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState<string>("");
+
   const {
     data: chatsData,
     loading: chatsLoading,
