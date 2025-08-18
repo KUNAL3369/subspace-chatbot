@@ -78,28 +78,69 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         },
       );
 
-      // 2. Call sendMessage action
-      const response = await sendMessage({
-        variables: {
-          chat_id: chatId,
-          message: userMessage,
-        },
-      });
+      // 2. Try to call sendMessage action, with fallback to direct insertion
+      try {
+        const response = await sendMessage({
+          variables: {
+            chat_id: chatId,
+            message: userMessage,
+          },
+        });
 
-      // 3. Simply refetch to get the latest messages (including bot response)
-      // This replaces our optimistic update with real server data
-      const { data: updatedData } = await client.query({
-        query: GET_MESSAGES,
-        variables: { chat_id: chatId },
-        fetchPolicy: 'network-only' // Force fresh data from server
-      });
+        // If successful, refresh messages to get server response
+        const { data: updatedData } = await client.query({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+          fetchPolicy: 'network-only'
+        });
 
-      // Update cache with fresh data
-      client.cache.writeQuery({
-        query: GET_MESSAGES,
-        variables: { chat_id: chatId },
-        data: updatedData
-      });
+        client.cache.writeQuery({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+          data: updatedData
+        });
+
+      } catch (actionError) {
+        console.warn("sendMessage action failed, falling back to direct insertion:", actionError);
+
+        // Fallback: Insert user message directly and simulate bot response
+        await insertMessageFallback({
+          variables: {
+            object: {
+              chat_id: chatId,
+              content: userMessage,
+              is_from_bot: false,
+              sender_type: "user",
+              user_id: user?.id,
+            },
+          },
+        });
+
+        // Simulate bot response after a short delay
+        setTimeout(async () => {
+          try {
+            await insertMessageFallback({
+              variables: {
+                object: {
+                  chat_id: chatId,
+                  content: `I'm a simulated response to: "${userMessage}"\n\n⚠️ This is a fallback response because the sendMessage action is not configured. Please set up the sendMessage Hasura action for real AI responses.`,
+                  is_from_bot: true,
+                  sender_type: "assistant",
+                  user_id: user?.id,
+                },
+              },
+            });
+          } catch (fallbackError) {
+            console.error("Fallback insertion also failed:", fallbackError);
+          }
+        }, 1000);
+
+        // Show one-time setup notice
+        if (!localStorage.getItem('sendMessageNoticeShown')) {
+          alert("⚠️ sendMessage action not configured\n\nThe chat is working in fallback mode with simulated responses. For real AI responses, please set up the sendMessage Hasura action in your Nhost console.\n\nSee SENDMESSAGE_SETUP.md for instructions.");
+          localStorage.setItem('sendMessageNoticeShown', 'true');
+        }
+      }
 
       onMessageSent?.();
     } catch (error) {
