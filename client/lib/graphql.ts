@@ -30,16 +30,10 @@ export const UPDATE_CHAT = gql`
   }
 `;
 
-export const INSERT_MESSAGE = gql`
-  mutation InsertMessage($object: messages_insert_input!) {
-    insert_messages_one(object: $object) {
-      id
-      content
-      is_from_bot
-      sender_type
-      chat_id
-      created_at
-      user_id
+export const SEND_MESSAGE = gql`
+  mutation SendMessage($chat_id: uuid!, $message: String!) {
+    sendMessage(chat_id: $chat_id, message: $message) {
+      message
     }
   }
 `;
