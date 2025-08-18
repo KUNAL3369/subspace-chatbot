@@ -316,23 +316,73 @@ export function ChatSidebar({
                 >
                   <div className="flex items-start justify-between">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium text-gray-900 truncate">
-                        {chat.title || "New Chat"}
-                      </p>
-                      <p className="text-sm text-gray-500 mt-1">
-                        {formatTime(chat.updated_at)}
-                      </p>
+                      {editingChatId === chat.id ? (
+                        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                          <Input
+                            value={editingTitle}
+                            onChange={(e) => setEditingTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                handleSaveEdit();
+                              } else if (e.key === 'Escape') {
+                                handleCancelEdit();
+                              }
+                            }}
+                            className="h-8 text-sm"
+                            autoFocus
+                          />
+                          <div className="flex gap-1">
+                            <span
+                              onClick={handleSaveEdit}
+                              className="p-1 hover:bg-green-100 rounded text-green-600 hover:text-green-700 cursor-pointer"
+                              title="Save"
+                            >
+                              <Check className="w-4 h-4" />
+                            </span>
+                            <span
+                              onClick={handleCancelEdit}
+                              className="p-1 hover:bg-gray-100 rounded text-gray-500 hover:text-gray-700 cursor-pointer"
+                              title="Cancel"
+                            >
+                              <X className="w-4 h-4" />
+                            </span>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="font-medium text-gray-900 truncate">
+                            {chat.title || "New Chat"}
+                          </p>
+                          <p className="text-sm text-gray-500 mt-1">
+                            {formatTime(chat.updated_at)}
+                          </p>
+                        </>
+                      )}
                     </div>
-                    <span
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteClick(chat.id, chat.title);
-                      }}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-red-100 rounded text-red-500 hover:text-red-700 cursor-pointer"
-                      title="Delete chat"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </span>
+                    {editingChatId !== chat.id && (
+                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEditClick(chat.id, chat.title);
+                          }}
+                          className="p-1 hover:bg-blue-100 rounded text-blue-500 hover:text-blue-700 cursor-pointer"
+                          title="Rename chat"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </span>
+                        <span
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteClick(chat.id, chat.title);
+                          }}
+                          className="p-1 hover:bg-red-100 rounded text-red-500 hover:text-red-700 cursor-pointer"
+                          title="Delete chat"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
