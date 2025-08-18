@@ -37,6 +37,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
   const client = useApolloClient();
   const [sendMessage] = useMutation(SEND_MESSAGE);
+  const [insertMessageFallback] = useMutation(INSERT_MESSAGE_FALLBACK);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
