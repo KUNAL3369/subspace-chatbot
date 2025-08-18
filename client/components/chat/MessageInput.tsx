@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUserData } from "@nhost/react";
 import { INSERT_MESSAGE, GET_MESSAGES } from "@/lib/graphql";
+import { cn } from "@/lib/utils";
 
 interface MessageInputProps {
   chatId?: string;
