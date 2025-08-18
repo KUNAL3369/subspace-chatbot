@@ -287,8 +287,8 @@ export function ChatSidebar({
       </div>
 
       {/* Chat List */}
-      <ScrollArea className="flex-1">
-        <div className="p-2">
+      <ScrollArea className="flex-1 chat-scrollbar">
+        <div className="p-4">
           {chatsLoading ? (
             <div className="space-y-2">
               {[...Array(5)].map((_, i) => (
