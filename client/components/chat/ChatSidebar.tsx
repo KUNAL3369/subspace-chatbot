@@ -7,9 +7,13 @@ import {
   LogOut,
   User,
   Trash2,
+  Edit3,
+  Check,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Input } from "@/components/ui/input";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +26,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useSignOut, useUserData } from "@nhost/react";
-import { GET_CHATS, INSERT_CHAT_ONE, DELETE_CHAT } from "@/lib/graphql";
+import { GET_CHATS, INSERT_CHAT_ONE, DELETE_CHAT, UPDATE_CHAT } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Chat {
