@@ -80,7 +80,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     // 2. Try backend operations (but don't let them interfere with UI)
     try {
       // Check if we should use offline mode due to persistent network issues
-      const hasNetworkIssues = localStorage.getItem('networkIssuesDetected') === 'true';
+      const hasNetworkIssues =
+        localStorage.getItem("networkIssuesDetected") === "true";
 
       if (hasNetworkIssues) {
         console.log("Using offline mode due to persistent network issues");
@@ -102,23 +103,26 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           const { data: updatedData } = await client.query({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
-            fetchPolicy: 'network-only'
+            fetchPolicy: "network-only",
           });
 
           client.cache.writeQuery({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
-            data: updatedData
+            data: updatedData,
           });
-
         } catch (actionError) {
           console.warn("sendMessage action failed:", actionError);
 
           // Check if this is a persistent network issue
-          if (actionError.message?.includes('Failed to fetch') ||
-              actionError.networkError?.message?.includes('Failed to fetch')) {
-            console.log("Detected persistent network issues, switching to offline mode");
-            localStorage.setItem('networkIssuesDetected', 'true');
+          if (
+            actionError.message?.includes("Failed to fetch") ||
+            actionError.networkError?.message?.includes("Failed to fetch")
+          ) {
+            console.log(
+              "Detected persistent network issues, switching to offline mode",
+            );
+            localStorage.setItem("networkIssuesDetected", "true");
             await simulateOfflineMode(userMessage, tempUserMessageId);
           } else {
             // Try fallback database insertion
@@ -150,27 +154,38 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                     },
                   });
                 } catch (fallbackError) {
-                  console.error("Fallback insertion also failed:", fallbackError);
+                  console.error(
+                    "Fallback insertion also failed:",
+                    fallbackError,
+                  );
                   // If database insert also fails, switch to offline mode
-                  localStorage.setItem('networkIssuesDetected', 'true');
-                  await simulateOfflineMode(userMessage, tempUserMessageId, true);
+                  localStorage.setItem("networkIssuesDetected", "true");
+                  await simulateOfflineMode(
+                    userMessage,
+                    tempUserMessageId,
+                    true,
+                  );
                 }
               }, 1000);
-
             } catch (fallbackError) {
-              console.error("Fallback insertion failed, switching to offline mode:", fallbackError);
-              localStorage.setItem('networkIssuesDetected', 'true');
+              console.error(
+                "Fallback insertion failed, switching to offline mode:",
+                fallbackError,
+              );
+              localStorage.setItem("networkIssuesDetected", "true");
               await simulateOfflineMode(userMessage, tempUserMessageId, true);
             }
           }
 
           // Show one-time setup notice
-          if (!localStorage.getItem('sendMessageNoticeShown')) {
+          if (!localStorage.getItem("sendMessageNoticeShown")) {
             console.log("Showing sendMessage setup notice");
             setTimeout(() => {
-              alert("⚠️ Backend connection issues\n\nThe chat is working in offline simulation mode. Your messages are visible but won't be saved to the database.\n\nTo fix this, ensure your Nhost backend is accessible and the sendMessage action is configured.");
+              alert(
+                "⚠️ Backend connection issues\n\nThe chat is working in offline simulation mode. Your messages are visible but won't be saved to the database.\n\nTo fix this, ensure your Nhost backend is accessible and the sendMessage action is configured.",
+              );
             }, 500);
-            localStorage.setItem('sendMessageNoticeShown', 'true');
+            localStorage.setItem("sendMessageNoticeShown", "true");
           }
         }
       }
@@ -178,16 +193,22 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       onMessageSent?.();
 
       // Helper function for offline simulation
-      async function simulateOfflineMode(message: string, tempId: string, isDelayed = false) {
+      async function simulateOfflineMode(
+        message: string,
+        tempId: string,
+        isDelayed = false,
+      ) {
         console.log("Running in offline simulation mode");
 
         if (!isDelayed) {
           // Show notice about offline mode
-          if (!localStorage.getItem('offlineModeNoticeShown')) {
+          if (!localStorage.getItem("offlineModeNoticeShown")) {
             setTimeout(() => {
-              alert("🔌 Offline Mode Active\n\nYour chat is working in offline mode due to network connectivity issues. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your network connection is restored.");
+              alert(
+                "🔌 Offline Mode Active\n\nYour chat is working in offline mode due to network connectivity issues. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your network connection is restored.",
+              );
             }, 500);
-            localStorage.setItem('offlineModeNoticeShown', 'true');
+            localStorage.setItem("offlineModeNoticeShown", "true");
           }
         }
 
@@ -225,7 +246,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
       // This shouldn't happen since we've handled errors in the inner try-catch
       // But if it does, just log it and let the optimistic update remain
-      console.log("User message should still be visible due to optimistic update");
+      console.log(
+        "User message should still be visible due to optimistic update",
+      );
 
       // Don't restore the message since optimistic update should be showing it
       // setMessage(userMessage);

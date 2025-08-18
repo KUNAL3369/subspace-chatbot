@@ -20,22 +20,27 @@ interface ChatMessagesProps {
 }
 
 export function ChatMessages({ chatId }: ChatMessagesProps) {
-  const hasNetworkIssues = localStorage.getItem('networkIssuesDetected') === 'true';
+  const hasNetworkIssues =
+    localStorage.getItem("networkIssuesDetected") === "true";
 
-  const { data: messagesData, loading: messagesLoading, error } = useQuery(
-    GET_MESSAGES,
-    {
-      variables: { chat_id: chatId },
-      skip: !chatId || hasNetworkIssues, // Skip query if offline mode
-      pollInterval: hasNetworkIssues ? 0 : 2000, // Disable polling in offline mode
-      errorPolicy: 'ignore', // Don't throw errors, just log them
-    },
-  );
+  const {
+    data: messagesData,
+    loading: messagesLoading,
+    error,
+  } = useQuery(GET_MESSAGES, {
+    variables: { chat_id: chatId },
+    skip: !chatId || hasNetworkIssues, // Skip query if offline mode
+    pollInterval: hasNetworkIssues ? 0 : 2000, // Disable polling in offline mode
+    errorPolicy: "ignore", // Don't throw errors, just log them
+  });
 
   // Handle network errors gracefully
   if (error && !hasNetworkIssues) {
-    console.warn("Network error in ChatMessages, switching to offline mode:", error);
-    localStorage.setItem('networkIssuesDetected', 'true');
+    console.warn(
+      "Network error in ChatMessages, switching to offline mode:",
+      error,
+    );
+    localStorage.setItem("networkIssuesDetected", "true");
   }
 
   const messagesEndRef = useRef<HTMLDivElement>(null);

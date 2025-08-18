@@ -61,22 +61,26 @@ export function ChatSidebar({
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState<string>("");
 
-  const hasNetworkIssues = localStorage.getItem('networkIssuesDetected') === 'true';
+  const hasNetworkIssues =
+    localStorage.getItem("networkIssuesDetected") === "true";
 
   const {
     data: chatsData,
     loading: chatsLoading,
     refetch: refetchChats,
-    error
+    error,
   } = useQuery(GET_CHATS, {
     skip: hasNetworkIssues, // Skip query if offline mode
-    errorPolicy: 'ignore', // Don't throw errors
+    errorPolicy: "ignore", // Don't throw errors
   });
 
   // Handle network errors gracefully
   if (error && !hasNetworkIssues) {
-    console.warn("Network error in ChatSidebar, switching to offline mode:", error);
-    localStorage.setItem('networkIssuesDetected', 'true');
+    console.warn(
+      "Network error in ChatSidebar, switching to offline mode:",
+      error,
+    );
+    localStorage.setItem("networkIssuesDetected", "true");
   }
   const [insertChat] = useMutation(INSERT_CHAT_ONE, {
     refetchQueries: [{ query: GET_CHATS }],
