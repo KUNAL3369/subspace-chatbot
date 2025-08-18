@@ -68,10 +68,19 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         },
       });
 
-      // 3. Refresh messages to get both user message and bot response from server
-      // This will replace our optimistic update with real data
-      await client.refetchQueries({
-        include: [{ query: GET_MESSAGES, variables: { chat_id: chatId } }],
+      // 3. Simply refetch to get the latest messages (including bot response)
+      // This replaces our optimistic update with real server data
+      const { data: updatedData } = await client.query({
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+        fetchPolicy: 'network-only' // Force fresh data from server
+      });
+
+      // Update cache with fresh data
+      client.cache.writeQuery({
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+        data: updatedData
       });
 
       onMessageSent?.();
