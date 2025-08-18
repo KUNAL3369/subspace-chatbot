@@ -262,24 +262,27 @@ export function ChatSidebar({
   return (
     <div className="w-80 bg-white border-r border-gray-200 flex flex-col h-full shadow-sm">
       {/* Header */}
-      <div className="p-4 border-b border-gray-200">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
-              <MessageCircle className="w-4 h-4 text-white" />
+      <div className="p-6 border-b border-gray-100 bg-gradient-to-r from-blue-50 to-indigo-50">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center shadow-lg">
+              <MessageCircle className="w-5 h-5 text-white" />
             </div>
-            <h1 className="text-lg font-semibold text-gray-900">
-              AI Assistant
-            </h1>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">
+                AI Assistant
+              </h1>
+              <p className="text-xs text-gray-600">Your intelligent companion</p>
+            </div>
           </div>
         </div>
 
         <Button
           onClick={handleNewChat}
-          className="w-full justify-start bg-blue-600 hover:bg-blue-700"
+          className="w-full justify-start bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 shadow-md hover:shadow-lg transition-all duration-200 rounded-xl py-3 text-[15px] font-medium"
         >
-          <Plus className="w-4 h-4 mr-2" />
-          New Chat
+          <Plus className="w-5 h-5 mr-3" />
+          Start New Chat
         </Button>
       </div>
 
