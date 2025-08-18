@@ -155,11 +155,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       if (isNetworkError) {
         console.warn("Network connectivity issue detected");
 
-        // Keep the optimistic update in place and show a different message
-        alert("Network connection issue. Your message has been queued and will be sent when connection is restored.");
-
-        // Don't restore the message or remove optimistic update
-        // The message will appear as "pending" to the user
+        // Keep the optimistic update in place - fallback should have handled it
+        console.log("Fallback mechanism should have handled the message");
         return;
       }
 
