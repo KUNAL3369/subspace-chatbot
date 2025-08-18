@@ -101,10 +101,15 @@
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased overflow-hidden;
   }
 
   /* Custom scrollbar for chat areas */
+  .chat-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
   .chat-scrollbar::-webkit-scrollbar {
     width: 6px;
   }
@@ -114,11 +119,58 @@
   }
 
   .chat-scrollbar::-webkit-scrollbar-thumb {
-    background: #cbd5e1;
-    border-radius: 3px;
+    background: linear-gradient(to bottom, #cbd5e1, #94a3b8);
+    border-radius: 6px;
+    transition: background 0.2s ease;
   }
 
   .chat-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #94a3b8;
+    background: linear-gradient(to bottom, #94a3b8, #64748b);
+  }
+
+  /* Smooth auto-resize textarea */
+  textarea {
+    field-sizing: content;
+  }
+
+  /* Responsive adjustments */
+  @media (max-width: 768px) {
+    .chat-container {
+      flex-direction: column;
+    }
+
+    .chat-sidebar {
+      width: 100%;
+      max-height: 200px;
+    }
+  }
+
+  /* Animation classes */
+  .message-enter {
+    animation: slideInUp 0.3s ease-out;
+  }
+
+  @keyframes slideInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Improved focus states */
+  .focus-within\:ring-blue-50:focus-within {
+    ring-color: rgb(239 246 255);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 }
