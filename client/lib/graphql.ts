@@ -18,6 +18,16 @@ export const DELETE_CHAT = gql`
       id
     }
   }
+`
+
+export const UPDATE_CHAT = gql`
+  mutation UpdateChat($id: uuid!, $title: String!) {
+    update_chats_by_pk(pk_columns: { id: $id }, _set: { title: $title }) {
+      id
+      title
+      updated_at
+    }
+  }
 `;
 
 export const INSERT_MESSAGE = gql`
