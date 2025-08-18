@@ -99,18 +99,38 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           });
 
           console.log("sendMessage action succeeded, refreshing messages...");
-          // If successful, refresh messages to get server response
+          // If successful, refresh messages to get server response but preserve user message
           const { data: updatedData } = await client.query({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
             fetchPolicy: "network-only",
           });
 
-          client.cache.writeQuery({
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId },
-            data: updatedData,
-          });
+          // Merge server data with our optimistic user message to ensure it persists
+          if (updatedData?.messages) {
+            const hasUserMessage = updatedData.messages.some(
+              (msg: any) => msg.content === userMessage && msg.sender_type === "user"
+            );
+
+            // If server doesn't have our user message yet, keep our optimistic one
+            const finalMessages = hasUserMessage
+              ? updatedData.messages
+              : [...updatedData.messages.filter((msg: any) => msg.id !== tempUserMessageId),
+                 userMessageData,
+                 ...updatedData.messages.filter((msg: any) => msg.created_at > userMessageData.created_at)].sort((a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+
+            client.cache.writeQuery({
+              query: GET_MESSAGES,
+              variables: { chat_id: chatId },
+              data: { ...updatedData, messages: finalMessages },
+            });
+          } else {
+            client.cache.writeQuery({
+              query: GET_MESSAGES,
+              variables: { chat_id: chatId },
+              data: updatedData,
+            });
+          }
         } catch (actionError) {
           console.warn("sendMessage action failed:", actionError);
 
