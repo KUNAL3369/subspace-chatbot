@@ -85,8 +85,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
   }
 
   return (
-    <div className="flex-1 flex flex-col bg-gradient-to-b from-gray-50 to-white relative">
-      <ScrollArea className="flex-1 p-4 chat-scrollbar">
+    <div className="flex-1 flex flex-col bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
+      <ScrollArea className="flex-1 p-4 chat-scrollbar overflow-y-auto max-h-full">
         <div className="max-w-4xl mx-auto space-y-4">
           {messages.length === 0 ? (
             <div className="text-center py-16">
