@@ -68,6 +68,10 @@ export function ChatSidebar({
   const [deleteChat] = useMutation(DELETE_CHAT, {
     refetchQueries: [{ query: GET_CHATS }],
   });
+
+  const [updateChat] = useMutation(UPDATE_CHAT, {
+    refetchQueries: [{ query: GET_CHATS }],
+  });
   const { signOut } = useSignOut();
   const user = useUserData();
 
