@@ -5,6 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUserData } from "@nhost/react";
 import { SEND_MESSAGE, GET_MESSAGES } from "@/lib/graphql";
+
+// Fallback mutation for direct message insertion when sendMessage action is not available
+import { gql } from "@apollo/client";
+
+const INSERT_MESSAGE_FALLBACK = gql`
+  mutation InsertMessageFallback($object: messages_insert_input!) {
+    insert_messages_one(object: $object) {
+      id
+      content
+      is_from_bot
+      sender_type
+      chat_id
+      created_at
+      user_id
+    }
+  }
+`;
 import { cn } from "@/lib/utils";
 
 interface MessageInputProps {
