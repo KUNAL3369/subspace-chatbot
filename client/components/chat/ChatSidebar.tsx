@@ -309,16 +309,16 @@ export function ChatSidebar({
               </p>
             </div>
           ) : (
-            <div className="space-y-1">
+            <div className="space-y-2">
               {chats.map((chat) => (
                 <div
                   key={chat.id}
                   onClick={() => onChatSelect(chat.id)}
                   className={cn(
-                    "group w-full p-3 text-left rounded-lg transition-colors hover:bg-gray-200 cursor-pointer",
+                    "group w-full p-4 text-left rounded-xl transition-all duration-200 cursor-pointer border",
                     selectedChatId === chat.id
-                      ? "bg-blue-100 border-l-4 border-blue-600"
-                      : "bg-white",
+                      ? "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 shadow-sm"
+                      : "bg-white border-gray-100 hover:bg-gray-50 hover:border-gray-200 hover:shadow-sm",
                   )}
                 >
                   <div className="flex items-start justify-between">
