@@ -1,8 +1,8 @@
-import { useEffect, useRef } from "react";
-import { useQuery } from "@apollo/client";
+import { useEffect, useRef, useState } from "react";
+import { useQuery, useSubscription } from "@apollo/client";
 import { Bot, User } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { GET_MESSAGES } from "@/lib/graphql";
+import { GET_MESSAGES, SUBSCRIBE_TO_MESSAGES } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
 
 interface Message {
