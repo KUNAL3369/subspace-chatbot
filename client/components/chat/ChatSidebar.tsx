@@ -63,9 +63,21 @@ export function ChatSidebar({
 
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState<string>("");
+  const [isResettingOfflineMode, setIsResettingOfflineMode] = useState(false);
 
-  const hasNetworkIssues =
-    localStorage.getItem("networkIssuesDetected") === "true";
+  const [hasNetworkIssues, setHasNetworkIssues] = useState(
+    localStorage.getItem("networkIssuesDetected") === "true"
+  );
+
+  // Listen for network issues events
+  useEffect(() => {
+    const handleNetworkIssues = () => {
+      setHasNetworkIssues(true);
+    };
+
+    window.addEventListener("networkIssuesDetected", handleNetworkIssues);
+    return () => window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
+  }, []);
 
   const {
     data: chatsData,
