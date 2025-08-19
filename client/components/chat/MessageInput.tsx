@@ -32,8 +32,21 @@ interface MessageInputProps {
 export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [hasNetworkIssues, setHasNetworkIssues] = useState(
+    localStorage.getItem("networkIssuesDetected") === "true"
+  );
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
+
+  // Listen for network issues events
+  useEffect(() => {
+    const handleNetworkIssues = () => {
+      setHasNetworkIssues(true);
+    };
+
+    window.addEventListener("networkIssuesDetected", handleNetworkIssues);
+    return () => window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
+  }, []);
 
   const client = useApolloClient();
   const [sendMessage] = useMutation(SEND_MESSAGE);
