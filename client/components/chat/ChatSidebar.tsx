@@ -34,6 +34,7 @@ import {
   DELETE_CHAT,
   UPDATE_CHAT,
 } from "@/lib/graphql";
+import { resetOfflineMode } from "@/lib/apollo";
 import { cn } from "@/lib/utils";
 
 interface Chat {
