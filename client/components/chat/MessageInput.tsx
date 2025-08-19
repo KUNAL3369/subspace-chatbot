@@ -92,10 +92,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
     // 2. Try backend operations (but don't let them interfere with UI)
     try {
-      // Check if we should use offline mode due to persistent network issues
-      const hasNetworkIssues =
-        localStorage.getItem("networkIssuesDetected") === "true";
-
       if (hasNetworkIssues) {
         console.log("Using offline mode due to persistent network issues");
         // Use offline simulation mode
