@@ -295,6 +295,28 @@ export function ChatSidebar({
     return date.toLocaleDateString();
   };
 
+  const handleResetOfflineMode = async () => {
+    setIsResettingOfflineMode(true);
+    try {
+      const isOnline = await resetOfflineMode();
+      setHasNetworkIssues(!isOnline);
+
+      if (isOnline) {
+        console.log("✅ Offline mode reset successfully, back online!");
+        // Refresh the page to reload all components with fresh network state
+        window.location.reload();
+      } else {
+        console.log("❌ Backend still not accessible, staying in offline mode");
+        alert("Backend still not accessible. Please check your network connection and try again.");
+      }
+    } catch (error) {
+      console.error("Error resetting offline mode:", error);
+      alert("Failed to reset offline mode. Please refresh the page manually.");
+    } finally {
+      setIsResettingOfflineMode(false);
+    }
+  };
+
   return (
     <div className="w-80 bg-white border-r border-gray-200 flex flex-col h-full shadow-sm">
       {/* Header */}
