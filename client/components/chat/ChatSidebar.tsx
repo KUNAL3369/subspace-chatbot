@@ -462,6 +462,31 @@ export function ChatSidebar({
         </div>
       </ScrollArea>
 
+      {/* Network Status */}
+      {hasNetworkIssues && (
+        <div className="p-3 mx-4 mb-4 bg-orange-50 border border-orange-200 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <WifiOff className="w-4 h-4 text-orange-600" />
+              <span className="text-xs font-medium text-orange-800">Offline Mode</span>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={handleResetOfflineMode}
+              disabled={isResettingOfflineMode}
+              className="text-orange-600 hover:text-orange-700 hover:bg-orange-100 rounded-md h-6 px-2 text-xs"
+              title="Try to reconnect"
+            >
+              {isResettingOfflineMode ? "..." : "Retry"}
+            </Button>
+          </div>
+          <p className="text-xs text-orange-700 mt-1">
+            Messages are simulated locally
+          </p>
+        </div>
+      )}
+
       {/* User Section */}
       <div className="p-4 border-t border-gray-100 bg-gray-50">
         <div className="flex items-center justify-between">
@@ -473,7 +498,16 @@ export function ChatSidebar({
               <p className="text-sm font-semibold text-gray-900 truncate">
                 {user?.email?.split("@")[0] || "User"}
               </p>
-              <p className="text-xs text-gray-600">Online</p>
+              <div className="flex items-center space-x-1">
+                {hasNetworkIssues ? (
+                  <WifiOff className="w-3 h-3 text-orange-500" />
+                ) : (
+                  <Wifi className="w-3 h-3 text-green-500" />
+                )}
+                <p className="text-xs text-gray-600">
+                  {hasNetworkIssues ? "Offline" : "Online"}
+                </p>
+              </div>
             </div>
           </div>
           <Button
