@@ -20,31 +20,65 @@ interface ChatMessagesProps {
 }
 
 export function ChatMessages({ chatId }: ChatMessagesProps) {
-  const hasNetworkIssues =
-    localStorage.getItem("networkIssuesDetected") === "true";
+  const [hasNetworkIssues, setHasNetworkIssues] = useState(
+    localStorage.getItem("networkIssuesDetected") === "true"
+  );
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Listen for network issues events
+  useEffect(() => {
+    const handleNetworkIssues = () => {
+      setHasNetworkIssues(true);
+    };
+
+    window.addEventListener("networkIssuesDetected", handleNetworkIssues);
+    return () => window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
+  }, []);
+
+  // Initial query to load existing messages
   const {
-    data: messagesData,
+    data: initialData,
     loading: messagesLoading,
-    error,
+    error: queryError,
   } = useQuery(GET_MESSAGES, {
     variables: { chat_id: chatId },
-    skip: !chatId || hasNetworkIssues, // Skip query if offline mode
-    pollInterval: hasNetworkIssues ? 0 : 2000, // Disable polling in offline mode
-    errorPolicy: "ignore", // Don't throw errors, just log them
+    skip: !chatId || hasNetworkIssues,
+    errorPolicy: "ignore",
+    onError: (error) => {
+      console.warn("Query error in ChatMessages:", error);
+      if (
+        error.networkError?.message?.includes("Failed to fetch") ||
+        error.message?.includes("Failed to fetch")
+      ) {
+        console.log("Switching to offline mode due to query error");
+        localStorage.setItem("networkIssuesDetected", "true");
+        setHasNetworkIssues(true);
+      }
+    },
   });
 
-  // Handle network errors gracefully
-  if (error && !hasNetworkIssues) {
-    console.warn(
-      "Network error in ChatMessages, switching to offline mode:",
-      error,
-    );
-    localStorage.setItem("networkIssuesDetected", "true");
-  }
+  // Real-time subscription for new messages
+  const { data: subscriptionData, error: subscriptionError } = useSubscription(
+    SUBSCRIBE_TO_MESSAGES,
+    {
+      variables: { chat_id: chatId },
+      skip: !chatId || hasNetworkIssues,
+      onError: (error) => {
+        console.warn("Subscription error in ChatMessages:", error);
+        if (
+          error.networkError?.message?.includes("Failed to fetch") ||
+          error.message?.includes("Failed to fetch")
+        ) {
+          console.log("Switching to offline mode due to subscription error");
+          localStorage.setItem("networkIssuesDetected", "true");
+          setHasNetworkIssues(true);
+        }
+      },
+    }
+  );
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const messages: Message[] = messagesData?.messages || [];
+  // Use subscription data if available, otherwise fall back to initial query data
+  const messages: Message[] = subscriptionData?.messages || initialData?.messages || [];
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
