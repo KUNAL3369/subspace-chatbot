@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useMutation, useApolloClient } from "@apollo/client";
 import { Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
