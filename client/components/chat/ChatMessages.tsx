@@ -131,7 +131,16 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     );
 
     setLocalMessages(finalMessages);
-  }, [subscriptionData, initialData, cacheData, client.cache]);
+
+    // Store messages in localStorage for persistence
+    if (chatId && finalMessages.length > 0) {
+      try {
+        localStorage.setItem(`chat_messages_${chatId}`, JSON.stringify(finalMessages));
+      } catch (error) {
+        console.warn('Failed to store messages in localStorage:', error);
+      }
+    }
+  }, [subscriptionData, initialData, cacheData, client.cache, chatId]);
 
   const messages: Message[] = localMessages;
 
