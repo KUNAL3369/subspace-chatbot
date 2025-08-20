@@ -97,7 +97,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         query: GET_MESSAGES,
         variables: { chat_id: chatId },
       });
-      messages = cacheData?.messages || [];
+      messages = (cacheData as any)?.messages || [];
     } catch (cacheError) {
       // Cache might be empty, fall back to subscription or query data
       messages = subscriptionData?.messages || queryData?.messages || [];
@@ -160,8 +160,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           variables: { chat_id: chatId },
         });
         
-        if (cacheData?.messages) {
-          const sortedMessages = [...cacheData.messages].sort(
+        if ((cacheData as any)?.messages) {
+          const sortedMessages = [...(cacheData as any).messages].sort(
             (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
           );
           setDisplayMessages(sortedMessages);
@@ -175,6 +175,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     const unsubscribe = client.cache.watch({
       query: GET_MESSAGES,
       variables: { chat_id: chatId },
+      optimistic: true,
       callback: handleCacheUpdate,
     });
 
