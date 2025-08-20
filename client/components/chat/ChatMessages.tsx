@@ -79,7 +79,18 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
   );
 
   // Merge cache data with subscription data to preserve optimistic updates
-  const [localMessages, setLocalMessages] = useState<Message[]>([]);
+  const [localMessages, setLocalMessages] = useState<Message[]>(() => {
+    // Initialize with messages from localStorage if available
+    if (chatId) {
+      try {
+        const stored = localStorage.getItem(`chat_messages_${chatId}`);
+        return stored ? JSON.parse(stored) : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
 
   // Get messages from Apollo cache directly to include optimistic updates
   const cacheData = client.cache.readQuery({
