@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useSubscription, useApolloClient } from "@apollo/client";
-import { Bot, User } from "lucide-react";
+import { Bot, User, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { GET_MESSAGES, SUBSCRIBE_TO_MESSAGES } from "@/lib/graphql";
 import { cn } from "@/lib/utils";
@@ -13,6 +13,7 @@ interface Message {
   created_at: string;
   chat_id: string;
   user_id: string;
+  isThinking?: boolean; // Special flag for thinking indicator
 }
 
 interface ChatMessagesProps {
@@ -37,9 +38,9 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
   }, []);
 
-  // Initial query to load existing messages
+  // Load initial messages
   const {
-    data: initialData,
+    data: queryData,
     loading: messagesLoading,
     error: queryError,
   } = useQuery(GET_MESSAGES, {
@@ -59,7 +60,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     },
   });
 
-  // Real-time subscription for new messages
+  // Real-time subscription for live updates
   const { data: subscriptionData, error: subscriptionError } = useSubscription(
     SUBSCRIBE_TO_MESSAGES,
     {
@@ -79,88 +80,106 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     },
   );
 
-  // Merge cache data with subscription data to preserve optimistic updates
-  const [localMessages, setLocalMessages] = useState<Message[]>(() => {
-    // Initialize with messages from localStorage if available
-    if (chatId) {
+  // Get current messages from Apollo cache (includes optimistic updates)
+  const [displayMessages, setDisplayMessages] = useState<Message[]>([]);
+
+  useEffect(() => {
+    if (!chatId) {
+      setDisplayMessages([]);
+      return;
+    }
+
+    // Try to get messages from cache first (for immediate updates)
+    let messages: Message[] = [];
+    
+    try {
+      const cacheData = client.cache.readQuery({
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+      });
+      messages = cacheData?.messages || [];
+    } catch (cacheError) {
+      // Cache might be empty, fall back to subscription or query data
+      messages = subscriptionData?.messages || queryData?.messages || [];
+    }
+
+    // If cache is empty but we have server data, use server data
+    if (messages.length === 0) {
+      messages = subscriptionData?.messages || queryData?.messages || [];
+    }
+
+    // Try to load from localStorage if we still don't have messages
+    if (messages.length === 0) {
       try {
         const stored = localStorage.getItem(`chat_messages_${chatId}`);
-        return stored ? JSON.parse(stored) : [];
-      } catch {
-        return [];
+        if (stored) {
+          messages = JSON.parse(stored);
+        }
+      } catch (error) {
+        console.warn("Failed to load messages from localStorage:", error);
       }
     }
-    return [];
-  });
 
-  // Get messages from Apollo cache directly to include optimistic updates
-  const cacheData = client.cache.readQuery({
-    query: GET_MESSAGES,
-    variables: { chat_id: chatId },
-  });
-
-  // Prioritize subscription data but merge with cache for optimistic updates
-  useEffect(() => {
-    let finalMessages: Message[] = [];
-
-    // Start with subscription data if available, otherwise use initial query data
-    const serverMessages =
-      subscriptionData?.messages || initialData?.messages || [];
-
-    // Get optimistic messages from cache that might not be in server data yet
-    const cacheMessages = cacheData?.messages || [];
-
-    // Merge messages, keeping server data authoritative but adding optimistic updates
-    const allMessages = [...serverMessages];
-
-    // Add any optimistic messages that aren't in server data yet
-    cacheMessages.forEach((cacheMsg: Message) => {
-      const existsInServer = serverMessages.some(
-        (serverMsg: Message) =>
-          serverMsg.id === cacheMsg.id ||
-          (serverMsg.content === cacheMsg.content &&
-            serverMsg.sender_type === cacheMsg.sender_type &&
-            Math.abs(
-              new Date(serverMsg.created_at).getTime() -
-                new Date(cacheMsg.created_at).getTime(),
-            ) < 5000),
-      );
-
-      if (!existsInServer) {
-        allMessages.push(cacheMsg);
-      }
-    });
-
-    // Sort by creation time
-    finalMessages = allMessages.sort(
-      (a, b) =>
-        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
+    // Sort messages by creation time
+    const sortedMessages = [...messages].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    setLocalMessages(finalMessages);
+    setDisplayMessages(sortedMessages);
 
     // Store messages in localStorage for persistence
-    if (chatId && finalMessages.length > 0) {
+    if (sortedMessages.length > 0) {
       try {
         localStorage.setItem(
           `chat_messages_${chatId}`,
-          JSON.stringify(finalMessages),
+          JSON.stringify(sortedMessages),
         );
       } catch (error) {
         console.warn("Failed to store messages in localStorage:", error);
       }
     }
-  }, [subscriptionData, initialData, cacheData, client.cache, chatId]);
+  }, [subscriptionData, queryData, chatId, client.cache]);
 
-  const messages: Message[] = localMessages;
-
+  // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [displayMessages]);
+
+  // Listen for cache updates to immediately reflect new messages
+  useEffect(() => {
+    if (!chatId) return;
+
+    const handleCacheUpdate = () => {
+      try {
+        const cacheData = client.cache.readQuery({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+        });
+        
+        if (cacheData?.messages) {
+          const sortedMessages = [...cacheData.messages].sort(
+            (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          );
+          setDisplayMessages(sortedMessages);
+        }
+      } catch (error) {
+        // Cache might not be available yet, ignore
+      }
+    };
+
+    // Listen for cache changes
+    const unsubscribe = client.cache.watch({
+      query: GET_MESSAGES,
+      variables: { chat_id: chatId },
+      callback: handleCacheUpdate,
+    });
+
+    return unsubscribe;
+  }, [chatId, client.cache]);
 
   const formatTime = (dateString: string) => {
     return new Date(dateString).toLocaleTimeString([], {
@@ -188,7 +207,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     );
   }
 
-  if (messagesLoading) {
+  if (messagesLoading && displayMessages.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center bg-white">
         <div className="space-y-4 w-full max-w-2xl mx-auto p-4">
@@ -210,7 +229,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     <div className="flex-1 flex flex-col bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
       <ScrollArea className="flex-1 p-4 chat-scrollbar overflow-y-auto max-h-full">
         <div className="max-w-4xl mx-auto space-y-4">
-          {messages.length === 0 ? (
+          {displayMessages.length === 0 ? (
             <div className="text-center py-16">
               <div className="relative">
                 <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
@@ -228,10 +247,11 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
             </div>
           ) : (
             <div className="space-y-4">
-              {messages.map((message, index) => {
+              {displayMessages.map((message, index) => {
                 const isBot = message.is_from_bot;
+                const isThinking = message.isThinking;
                 const showAvatar =
-                  index === 0 || messages[index - 1]?.is_from_bot !== isBot;
+                  index === 0 || displayMessages[index - 1]?.is_from_bot !== isBot;
 
                 return (
                   <div
@@ -239,6 +259,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                     className={cn(
                       "flex items-end gap-3 group",
                       !isBot ? "flex-row-reverse" : "flex-row",
+                      "message-enter", // Animation class
                     )}
                   >
                     {/* Avatar */}
@@ -252,7 +273,11 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                       )}
                     >
                       {isBot ? (
-                        <Bot className="w-5 h-5 text-white" />
+                        isThinking ? (
+                          <Loader2 className="w-5 h-5 text-white animate-spin" />
+                        ) : (
+                          <Bot className="w-5 h-5 text-white" />
+                        )
                       ) : (
                         <User className="w-5 h-5 text-white" />
                       )}
@@ -271,27 +296,41 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                           isBot
                             ? "bg-white border border-gray-200 text-gray-900 rounded-bl-md"
                             : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
+                          isThinking && "animate-pulse",
                         )}
                       >
-                        <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                          {message.content}
-                        </p>
+                        {isThinking ? (
+                          <div className="flex items-center gap-2">
+                            <div className="flex gap-1">
+                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
+                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
+                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                            </div>
+                            <span className="text-gray-500 text-sm">Thinking...</span>
+                          </div>
+                        ) : (
+                          <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                            {message.content}
+                          </p>
+                        )}
 
                         {/* Timestamp */}
-                        <div
-                          className={cn(
-                            "flex items-center gap-2 mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
-                            isBot ? "text-gray-500" : "text-blue-100",
-                          )}
-                        >
-                          <span>{formatTime(message.created_at)}</span>
-                          {!isBot && (
-                            <div className="flex gap-1">
-                              <div className="w-1 h-1 bg-current rounded-full opacity-60"></div>
-                              <div className="w-1 h-1 bg-current rounded-full opacity-40"></div>
-                            </div>
-                          )}
-                        </div>
+                        {!isThinking && (
+                          <div
+                            className={cn(
+                              "flex items-center gap-2 mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
+                              isBot ? "text-gray-500" : "text-blue-100",
+                            )}
+                          >
+                            <span>{formatTime(message.created_at)}</span>
+                            {!isBot && (
+                              <div className="flex gap-1">
+                                <div className="w-1 h-1 bg-current rounded-full opacity-60"></div>
+                                <div className="w-1 h-1 bg-current rounded-full opacity-40"></div>
+                              </div>
+                            )}
+                          </div>
+                        )}
 
                         {/* Speech bubble tail */}
                         <div
