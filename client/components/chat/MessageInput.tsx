@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useUserData } from "@nhost/react";
 import { SEND_MESSAGE, GET_MESSAGES } from "@/lib/graphql";
+import { cn } from "@/lib/utils";
 
 // Fallback mutation for direct message insertion when sendMessage action is not available
 import { gql } from "@apollo/client";
@@ -22,7 +23,6 @@ const INSERT_MESSAGE_FALLBACK = gql`
     }
   }
 `;
-import { cn } from "@/lib/utils";
 
 interface MessageInputProps {
   chatId?: string;
@@ -53,40 +53,32 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const [sendMessage] = useMutation(SEND_MESSAGE);
   const [insertMessageFallback] = useMutation(INSERT_MESSAGE_FALLBACK);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!message.trim() || !chatId || isSubmitting) return;
-
-    const userMessage = message.trim();
-    setMessage("");
-    setIsSubmitting(true);
-
-    // Generate temporary ID for optimistic update
-    const tempUserMessageId = `temp-user-${Date.now()}`;
-
-    // 1. Immediately show user message optimistically (this always happens first)
-    const userMessageData = {
-      id: tempUserMessageId,
-      content: userMessage,
-      is_from_bot: false,
-      sender_type: "user",
-      chat_id: chatId,
-      user_id: user?.id,
-      created_at: new Date().toISOString(),
-      __typename: "messages",
-    };
-
-    // Update Apollo cache to show user message immediately
+  const addMessageToCache = (messageData: any) => {
     client.cache.updateQuery(
       {
         query: GET_MESSAGES,
         variables: { chat_id: chatId },
       },
       (data) => {
-        if (!data) return data;
-        const updatedMessages = [...(data.messages || []), userMessageData];
+        if (!data) return { messages: [messageData] };
+        
+        // Check if message already exists to avoid duplicates
+        const existingMessage = data.messages.find((msg: any) => 
+          msg.id === messageData.id || 
+          (msg.content === messageData.content && 
+           msg.sender_type === messageData.sender_type &&
+           Math.abs(new Date(msg.created_at).getTime() - new Date(messageData.created_at).getTime()) < 1000)
+        );
+        
+        if (existingMessage) {
+          return data;
+        }
 
-        // Also store in localStorage immediately for persistence
+        const updatedMessages = [...(data.messages || []), messageData].sort(
+          (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+        );
+
+        // Store in localStorage for persistence
         try {
           localStorage.setItem(
             `chat_messages_${chatId}`,
@@ -102,183 +94,168 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         };
       },
     );
+  };
 
-    // 2. Try backend operations (but don't let them interfere with UI)
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.trim() || !chatId || isSubmitting) return;
+
+    const userMessage = message.trim();
+    setMessage("");
+    setIsSubmitting(true);
+
+    // STEP 1: IMMEDIATELY show user message in UI (this happens synchronously)
+    const userMessageData = {
+      id: `temp-user-${Date.now()}-${Math.random()}`,
+      content: userMessage,
+      is_from_bot: false,
+      sender_type: "user",
+      chat_id: chatId,
+      user_id: user?.id,
+      created_at: new Date().toISOString(),
+      __typename: "messages",
+    };
+
+    // Add user message to cache immediately
+    addMessageToCache(userMessageData);
+
+    // STEP 2: IMMEDIATELY show a "thinking" indicator for bot response
+    const thinkingMessageData = {
+      id: `thinking-${Date.now()}`,
+      content: "...",
+      is_from_bot: true,
+      sender_type: "assistant",
+      chat_id: chatId,
+      user_id: user?.id,
+      created_at: new Date(Date.now() + 100).toISOString(), // Slightly after user message
+      __typename: "messages",
+      isThinking: true, // Special flag to style differently
+    };
+
+    // Add thinking indicator immediately
+    addMessageToCache(thinkingMessageData);
+
+    // STEP 3: Handle backend operations asynchronously (this doesn't block UI updates)
+    handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
+
+    // Reset form state immediately
+    setIsSubmitting(false);
+    onMessageSent?.();
+  };
+
+  const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
     try {
       if (hasNetworkIssues) {
-        console.log("Using offline mode due to persistent network issues");
-        // Use offline simulation mode
-        await simulateOfflineMode(userMessage, tempUserMessageId);
-      } else {
-        // Try normal backend operations
+        await simulateOfflineResponse(userMessage, thinkingMsgId);
+        return;
+      }
+
+      // Try to send message to backend
+      try {
+        console.log("Sending message to backend...");
+        const response = await sendMessage({
+          variables: {
+            chat_id: chatId,
+            message: userMessage,
+          },
+        });
+
+        console.log("Backend response received, fetching updated messages...");
+        
+        // Remove thinking indicator
+        client.cache.updateQuery(
+          {
+            query: GET_MESSAGES,
+            variables: { chat_id: chatId },
+          },
+          (data) => {
+            if (!data) return data;
+            return {
+              ...data,
+              messages: data.messages.filter((msg: any) => msg.id !== thinkingMsgId),
+            };
+          },
+        );
+
+        // Fetch fresh messages from server (this will include the bot response)
+        const { data: freshData } = await client.query({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+          fetchPolicy: "network-only",
+        });
+
+        if (freshData?.messages) {
+          // Replace cache with fresh server data
+          client.cache.writeQuery({
+            query: GET_MESSAGES,
+            variables: { chat_id: chatId },
+            data: freshData,
+          });
+
+          // Store in localStorage
+          try {
+            localStorage.setItem(
+              `chat_messages_${chatId}`,
+              JSON.stringify(freshData.messages),
+            );
+          } catch (error) {
+            console.warn("Failed to store messages in localStorage:", error);
+          }
+        }
+
+      } catch (actionError) {
+        console.warn("sendMessage action failed:", actionError);
+        
+        if (
+          actionError.message?.includes("Failed to fetch") ||
+          actionError.networkError?.message?.includes("Failed to fetch")
+        ) {
+          console.log("Network issues detected, switching to offline mode");
+          localStorage.setItem("networkIssuesDetected", "true");
+          setHasNetworkIssues(true);
+          await simulateOfflineResponse(userMessage, thinkingMsgId);
+        } else {
+          // Try fallback insertion
+          await handleFallbackInsertion(userMessage, thinkingMsgId);
+        }
+      }
+    } catch (error) {
+      console.error("Unexpected error in backend operations:", error);
+      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
+    }
+  };
+
+  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string) => {
+    try {
+      // Insert user message to database directly
+      await insertMessageFallback({
+        variables: {
+          object: {
+            chat_id: chatId,
+            content: userMessage,
+            is_from_bot: false,
+            sender_type: "user",
+            user_id: user?.id,
+          },
+        },
+      });
+
+      // Replace thinking indicator with fallback bot response after short delay
+      setTimeout(async () => {
         try {
-          console.log("Attempting sendMessage action...");
-          const response = await sendMessage({
+          const botResponse = await insertMessageFallback({
             variables: {
-              chat_id: chatId,
-              message: userMessage,
+              object: {
+                chat_id: chatId,
+                content: `I received your message: "${userMessage}"\n\n⚠️ This is a fallback response because the sendMessage action is not configured. Please set up the sendMessage Hasura action for real AI responses.`,
+                is_from_bot: true,
+                sender_type: "assistant",
+                user_id: user?.id,
+              },
             },
           });
 
-          console.log("sendMessage action succeeded, refreshing messages...");
-          // If successful, refresh messages to get server response but preserve user message
-          const { data: updatedData } = await client.query({
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId },
-            fetchPolicy: "network-only",
-          });
-
-          // Merge server data with our optimistic user message to ensure it persists
-          if (updatedData?.messages) {
-            const hasUserMessage = updatedData.messages.some(
-              (msg: any) =>
-                msg.content === userMessage && msg.sender_type === "user",
-            );
-
-            // If server doesn't have our user message yet, keep our optimistic one
-            const finalMessages = hasUserMessage
-              ? updatedData.messages
-              : [
-                  ...updatedData.messages.filter(
-                    (msg: any) => msg.id !== tempUserMessageId,
-                  ),
-                  userMessageData,
-                  ...updatedData.messages.filter(
-                    (msg: any) => msg.created_at > userMessageData.created_at,
-                  ),
-                ].sort(
-                  (a: any, b: any) =>
-                    new Date(a.created_at).getTime() -
-                    new Date(b.created_at).getTime(),
-                );
-
-            client.cache.writeQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-              data: { ...updatedData, messages: finalMessages },
-            });
-          } else {
-            client.cache.writeQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-              data: updatedData,
-            });
-          }
-        } catch (actionError) {
-          console.warn("sendMessage action failed:", actionError);
-
-          // Check if this is a persistent network issue
-          if (
-            actionError.message?.includes("Failed to fetch") ||
-            actionError.networkError?.message?.includes("Failed to fetch")
-          ) {
-            console.log(
-              "Detected persistent network issues, switching to offline mode",
-            );
-            localStorage.setItem("networkIssuesDetected", "true");
-            await simulateOfflineMode(userMessage, tempUserMessageId);
-          } else {
-            // Try fallback database insertion
-            try {
-              await insertMessageFallback({
-                variables: {
-                  object: {
-                    chat_id: chatId,
-                    content: userMessage,
-                    is_from_bot: false,
-                    sender_type: "user",
-                    user_id: user?.id,
-                  },
-                },
-              });
-
-              // Simulate bot response after a short delay
-              setTimeout(async () => {
-                try {
-                  await insertMessageFallback({
-                    variables: {
-                      object: {
-                        chat_id: chatId,
-                        content: `I'm a simulated response to: "${userMessage}"\n\n⚠️ This is a fallback response because the sendMessage action is not configured. Please set up the sendMessage Hasura action for real AI responses.`,
-                        is_from_bot: true,
-                        sender_type: "assistant",
-                        user_id: user?.id,
-                      },
-                    },
-                  });
-                } catch (fallbackError) {
-                  console.error(
-                    "Fallback insertion also failed:",
-                    fallbackError,
-                  );
-                  // If database insert also fails, switch to offline mode
-                  localStorage.setItem("networkIssuesDetected", "true");
-                  await simulateOfflineMode(
-                    userMessage,
-                    tempUserMessageId,
-                    true,
-                  );
-                }
-              }, 1000);
-            } catch (fallbackError) {
-              console.error(
-                "Fallback insertion failed, switching to offline mode:",
-                fallbackError,
-              );
-              localStorage.setItem("networkIssuesDetected", "true");
-              await simulateOfflineMode(userMessage, tempUserMessageId, true);
-            }
-          }
-
-          // Show one-time setup notice
-          if (!localStorage.getItem("sendMessageNoticeShown")) {
-            console.log("Showing sendMessage setup notice");
-            setTimeout(() => {
-              alert(
-                "⚠️ Backend connection issues\n\nThe chat is working in offline simulation mode. Your messages are visible but won't be saved to the database.\n\nTo fix this, ensure your Nhost backend is accessible and the sendMessage action is configured.",
-              );
-            }, 500);
-            localStorage.setItem("sendMessageNoticeShown", "true");
-          }
-        }
-      }
-
-      onMessageSent?.();
-
-      // Helper function for offline simulation
-      async function simulateOfflineMode(
-        message: string,
-        tempId: string,
-        isDelayed = false,
-      ) {
-        console.log("Running in offline simulation mode");
-
-        if (!isDelayed) {
-          // Show notice about offline mode
-          if (!localStorage.getItem("offlineModeNoticeShown")) {
-            setTimeout(() => {
-              alert(
-                "🔌 Offline Mode Active\n\nYour chat is working in offline mode due to network connectivity issues. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your network connection is restored.",
-              );
-            }, 500);
-            localStorage.setItem("offlineModeNoticeShown", "true");
-          }
-        }
-
-        // Simulate bot response after delay
-        setTimeout(() => {
-          const botResponse = {
-            id: `offline-bot-${Date.now()}`,
-            content: `I'm simulating a response to: "${message}"\n\n🔌 This is an offline simulation mode because your backend is not accessible. Messages are only visible in this session and won't be saved.`,
-            is_from_bot: true,
-            sender_type: "assistant",
-            chat_id: chatId,
-            user_id: user?.id,
-            created_at: new Date().toISOString(),
-            __typename: "messages",
-          };
-
-          // Add bot response to cache
+          // Remove thinking indicator and add real response
           client.cache.updateQuery(
             {
               query: GET_MESSAGES,
@@ -286,28 +263,70 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             },
             (data) => {
               if (!data) return data;
+              const filteredMessages = data.messages.filter((msg: any) => msg.id !== thinkingMsgId);
               return {
                 ...data,
-                messages: [...(data.messages || []), botResponse],
+                messages: [...filteredMessages, botResponse.data.insert_messages_one],
               };
             },
           );
-        }, 1000);
-      }
-    } catch (error) {
-      console.error("Unexpected error in message handling:", error);
 
-      // This shouldn't happen since we've handled errors in the inner try-catch
-      // But if it does, just log it and let the optimistic update remain
-      console.log(
-        "User message should still be visible due to optimistic update",
-      );
+        } catch (fallbackError) {
+          console.error("Fallback bot response insertion failed:", fallbackError);
+          await simulateOfflineResponse(userMessage, thinkingMsgId, true);
+        }
+      }, 800);
 
-      // Don't restore the message since optimistic update should be showing it
-      // setMessage(userMessage);
-    } finally {
-      setIsSubmitting(false);
+    } catch (fallbackError) {
+      console.error("Fallback user message insertion failed:", fallbackError);
+      localStorage.setItem("networkIssuesDetected", "true");
+      setHasNetworkIssues(true);
+      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
     }
+  };
+
+  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, isError = false) => {
+    // Show offline notice if not shown before
+    if (!localStorage.getItem("offlineModeNoticeShown")) {
+      setTimeout(() => {
+        alert(
+          isError 
+            ? "🔌 Connection Error\n\nThe chat is working in offline mode due to connection issues. Messages are visible but won't be saved to the database."
+            : "🔌 Offline Mode Active\n\nYour chat is working in offline mode. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your connection is restored."
+        );
+      }, 500);
+      localStorage.setItem("offlineModeNoticeShown", "true");
+    }
+
+    // Replace thinking indicator with simulated response after delay
+    setTimeout(() => {
+      const botResponseData = {
+        id: `offline-bot-${Date.now()}`,
+        content: `I'm simulating a response to: "${userMessage}"\n\n🔌 This is an offline simulation because your backend is not accessible. Messages are only visible in this session and won't be saved.`,
+        is_from_bot: true,
+        sender_type: "assistant",
+        chat_id: chatId,
+        user_id: user?.id,
+        created_at: new Date().toISOString(),
+        __typename: "messages",
+      };
+
+      // Remove thinking indicator and add simulated response
+      client.cache.updateQuery(
+        {
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+        },
+        (data) => {
+          if (!data) return { messages: [botResponseData] };
+          const filteredMessages = data.messages.filter((msg: any) => msg.id !== thinkingMsgId);
+          return {
+            ...data,
+            messages: [...filteredMessages, botResponseData],
+          };
+        },
+      );
+    }, 1200);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
