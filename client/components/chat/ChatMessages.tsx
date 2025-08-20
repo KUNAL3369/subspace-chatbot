@@ -77,8 +77,51 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     }
   );
 
-  // Use subscription data if available, otherwise fall back to initial query data
-  const messages: Message[] = subscriptionData?.messages || initialData?.messages || [];
+  // Merge cache data with subscription data to preserve optimistic updates
+  const [localMessages, setLocalMessages] = useState<Message[]>([]);
+
+  // Get messages from Apollo cache directly to include optimistic updates
+  const cacheData = client.cache.readQuery({
+    query: GET_MESSAGES,
+    variables: { chat_id: chatId },
+  });
+
+  // Prioritize subscription data but merge with cache for optimistic updates
+  useEffect(() => {
+    let finalMessages: Message[] = [];
+
+    // Start with subscription data if available, otherwise use initial query data
+    const serverMessages = subscriptionData?.messages || initialData?.messages || [];
+
+    // Get optimistic messages from cache that might not be in server data yet
+    const cacheMessages = cacheData?.messages || [];
+
+    // Merge messages, keeping server data authoritative but adding optimistic updates
+    const allMessages = [...serverMessages];
+
+    // Add any optimistic messages that aren't in server data yet
+    cacheMessages.forEach((cacheMsg: Message) => {
+      const existsInServer = serverMessages.some((serverMsg: Message) =>
+        serverMsg.id === cacheMsg.id ||
+        (serverMsg.content === cacheMsg.content &&
+         serverMsg.sender_type === cacheMsg.sender_type &&
+         Math.abs(new Date(serverMsg.created_at).getTime() - new Date(cacheMsg.created_at).getTime()) < 5000)
+      );
+
+      if (!existsInServer) {
+        allMessages.push(cacheMsg);
+      }
+    });
+
+    // Sort by creation time
+    finalMessages = allMessages.sort((a, b) =>
+      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+
+    setLocalMessages(finalMessages);
+  }, [subscriptionData, initialData, cacheData, client.cache]);
+
+  const messages: Message[] = localMessages;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
