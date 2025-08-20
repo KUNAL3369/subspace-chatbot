@@ -21,7 +21,7 @@ interface ChatMessagesProps {
 
 export function ChatMessages({ chatId }: ChatMessagesProps) {
   const [hasNetworkIssues, setHasNetworkIssues] = useState(
-    localStorage.getItem("networkIssuesDetected") === "true"
+    localStorage.getItem("networkIssuesDetected") === "true",
   );
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const client = useApolloClient();
@@ -33,7 +33,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     };
 
     window.addEventListener("networkIssuesDetected", handleNetworkIssues);
-    return () => window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
+    return () =>
+      window.removeEventListener("networkIssuesDetected", handleNetworkIssues);
   }, []);
 
   // Initial query to load existing messages
@@ -75,7 +76,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           setHasNetworkIssues(true);
         }
       },
-    }
+    },
   );
 
   // Merge cache data with subscription data to preserve optimistic updates
@@ -103,7 +104,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     let finalMessages: Message[] = [];
 
     // Start with subscription data if available, otherwise use initial query data
-    const serverMessages = subscriptionData?.messages || initialData?.messages || [];
+    const serverMessages =
+      subscriptionData?.messages || initialData?.messages || [];
 
     // Get optimistic messages from cache that might not be in server data yet
     const cacheMessages = cacheData?.messages || [];
@@ -113,11 +115,15 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
     // Add any optimistic messages that aren't in server data yet
     cacheMessages.forEach((cacheMsg: Message) => {
-      const existsInServer = serverMessages.some((serverMsg: Message) =>
-        serverMsg.id === cacheMsg.id ||
-        (serverMsg.content === cacheMsg.content &&
-         serverMsg.sender_type === cacheMsg.sender_type &&
-         Math.abs(new Date(serverMsg.created_at).getTime() - new Date(cacheMsg.created_at).getTime()) < 5000)
+      const existsInServer = serverMessages.some(
+        (serverMsg: Message) =>
+          serverMsg.id === cacheMsg.id ||
+          (serverMsg.content === cacheMsg.content &&
+            serverMsg.sender_type === cacheMsg.sender_type &&
+            Math.abs(
+              new Date(serverMsg.created_at).getTime() -
+                new Date(cacheMsg.created_at).getTime(),
+            ) < 5000),
       );
 
       if (!existsInServer) {
@@ -126,8 +132,9 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     });
 
     // Sort by creation time
-    finalMessages = allMessages.sort((a, b) =>
-      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    finalMessages = allMessages.sort(
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     );
 
     setLocalMessages(finalMessages);
@@ -135,9 +142,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     // Store messages in localStorage for persistence
     if (chatId && finalMessages.length > 0) {
       try {
-        localStorage.setItem(`chat_messages_${chatId}`, JSON.stringify(finalMessages));
+        localStorage.setItem(
+          `chat_messages_${chatId}`,
+          JSON.stringify(finalMessages),
+        );
       } catch (error) {
-        console.warn('Failed to store messages in localStorage:', error);
+        console.warn("Failed to store messages in localStorage:", error);
       }
     }
   }, [subscriptionData, initialData, cacheData, client.cache, chatId]);
