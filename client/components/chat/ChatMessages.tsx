@@ -24,6 +24,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     localStorage.getItem("networkIssuesDetected") === "true"
   );
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const client = useApolloClient();
 
   // Listen for network issues events
   useEffect(() => {
