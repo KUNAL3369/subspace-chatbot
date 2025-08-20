@@ -83,9 +83,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       },
       (data) => {
         if (!data) return data;
+        const updatedMessages = [...(data.messages || []), userMessageData];
+
+        // Also store in localStorage immediately for persistence
+        try {
+          localStorage.setItem(`chat_messages_${chatId}`, JSON.stringify(updatedMessages));
+        } catch (error) {
+          console.warn('Failed to store message in localStorage:', error);
+        }
+
         return {
           ...data,
-          messages: [...(data.messages || []), userMessageData],
+          messages: updatedMessages,
         };
       },
     );
