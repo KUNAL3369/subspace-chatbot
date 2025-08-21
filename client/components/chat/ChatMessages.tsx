@@ -325,7 +325,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                             )}
                           >
                             <span>{formatTime(message.created_at)}</span>
-                            {!isBot && !isTemporary && (
+                            {!isBot && (
                               <div className="flex gap-1">
                                 <div className="w-1 h-1 bg-current rounded-full opacity-60"></div>
                                 <div className="w-1 h-1 bg-current rounded-full opacity-40"></div>
