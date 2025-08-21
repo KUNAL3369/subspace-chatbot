@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { useSignInEmailPassword, useSignUpEmailPassword } from "@nhost/react";
+import { useState, useEffect } from "react";
+import { useSignInEmailPassword, useSignUpEmailPassword, useAuthenticationStatus } from "@nhost/react";
+import { useApolloClient } from "@apollo/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,17 +17,38 @@ import { MessageCircle } from "lucide-react";
 export function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const { isAuthenticated } = useAuthenticationStatus();
+  const client = useApolloClient();
 
   const {
     signInEmailPassword,
     isLoading: isSigningIn,
     error: signInError,
+    isSuccess: signInSuccess,
   } = useSignInEmailPassword();
   const {
     signUpEmailPassword,
     isLoading: isSigningUp,
     error: signUpError,
+    isSuccess: signUpSuccess,
   } = useSignUpEmailPassword();
+
+  // Auto-refresh after successful authentication
+  useEffect(() => {
+    if (isAuthenticated && (signInSuccess || signUpSuccess)) {
+      console.log("Authentication successful, refreshing app state...");
+      
+      // Clear Apollo cache to ensure fresh data
+      client.clearStore().then(() => {
+        console.log("Apollo cache cleared, reloading page...");
+        // Reload the page to ensure all components start fresh with authenticated state
+        window.location.reload();
+      }).catch((error) => {
+        console.warn("Failed to clear Apollo cache, reloading anyway:", error);
+        window.location.reload();
+      });
+    }
+  }, [isAuthenticated, signInSuccess, signUpSuccess, client]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,8 +110,11 @@ export function AuthForm() {
                 {signInError && (
                   <p className="text-sm text-red-600">{signInError.message}</p>
                 )}
-                <Button type="submit" className="w-full" disabled={isSigningIn}>
-                  {isSigningIn ? "Signing in..." : "Sign In"}
+                {signInSuccess && isAuthenticated && (
+                  <p className="text-sm text-green-600">Sign in successful! Refreshing...</p>
+                )}
+                <Button type="submit" className="w-full" disabled={isSigningIn || (signInSuccess && isAuthenticated)}>
+                  {isSigningIn ? "Signing in..." : (signInSuccess && isAuthenticated) ? "Refreshing..." : "Sign In"}
                 </Button>
               </form>
             </TabsContent>
@@ -121,8 +146,11 @@ export function AuthForm() {
                 {signUpError && (
                   <p className="text-sm text-red-600">{signUpError.message}</p>
                 )}
-                <Button type="submit" className="w-full" disabled={isSigningUp}>
-                  {isSigningUp ? "Creating account..." : "Create Account"}
+                {signUpSuccess && isAuthenticated && (
+                  <p className="text-sm text-green-600">Account created successfully! Refreshing...</p>
+                )}
+                <Button type="submit" className="w-full" disabled={isSigningUp || (signUpSuccess && isAuthenticated)}>
+                  {isSigningUp ? "Creating account..." : (signUpSuccess && isAuthenticated) ? "Refreshing..." : "Create Account"}
                 </Button>
               </form>
             </TabsContent>
