@@ -35,6 +35,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const [hasNetworkIssues, setHasNetworkIssues] = useState(
     localStorage.getItem("networkIssuesDetected") === "true",
   );
+  const [pendingThinkingMessages, setPendingThinkingMessages] = useState<Set<string>>(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
@@ -125,6 +126,64 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
+  // Polling function to check for new bot messages and remove thinking indicators
+  useEffect(() => {
+    if (pendingThinkingMessages.size === 0 || !chatId) return;
+
+    const pollInterval = setInterval(async () => {
+      try {
+        // Get fresh data from server to see if bot reply appeared
+        const { data: freshData } = await client.query({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+          fetchPolicy: "network-only",
+        });
+
+        if (freshData?.messages) {
+          // Get current cache data
+          const currentData = client.cache.readQuery({
+            query: GET_MESSAGES,
+            variables: { chat_id: chatId },
+          }) as any;
+
+          const currentMessages = currentData?.messages || [];
+          
+          // Find new bot messages from server that we don't have in cache yet
+          const newBotMessages = freshData.messages.filter((serverMsg: any) => {
+            return serverMsg.is_from_bot && 
+                   !serverMsg.isThinking &&
+                   !currentMessages.find((cacheMsg: any) => 
+                     cacheMsg.id === serverMsg.id ||
+                     (cacheMsg.content === serverMsg.content && 
+                      cacheMsg.sender_type === serverMsg.sender_type &&
+                      Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
+                   );
+          });
+
+          // If we found new bot messages, remove thinking indicators and add the new messages
+          if (newBotMessages.length > 0) {
+            console.log("Found new bot messages from database:", newBotMessages);
+            
+            // Remove all pending thinking indicators
+            pendingThinkingMessages.forEach(thinkingId => {
+              removeMessageFromCache(thinkingId);
+            });
+            setPendingThinkingMessages(new Set());
+
+            // Add new bot messages to cache in chronological order
+            newBotMessages.forEach((botMessage: any) => {
+              addMessageToCache(botMessage);
+            });
+          }
+        }
+      } catch (error) {
+        console.warn("Error polling for bot messages:", error);
+      }
+    }, 2000); // Poll every 2 seconds
+
+    return () => clearInterval(pollInterval);
+  }, [pendingThinkingMessages, chatId, client]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim() || !chatId || isSubmitting) return;
@@ -161,8 +220,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       isThinking: true, // Special flag to style differently
     };
 
-    // Add thinking indicator immediately
+    // Add thinking indicator immediately and track it
     addMessageToCache(thinkingMessageData);
+    setPendingThinkingMessages(prev => new Set([...prev, thinkingMessageData.id]));
 
     // STEP 3: Handle backend operations asynchronously (this doesn't block UI updates)
     handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
@@ -191,57 +251,21 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         console.log("Backend response received:", response);
         
-        // Remove thinking indicator first
-        removeMessageFromCache(thinkingMsgId);
-
-        // Add bot response to cache using exact approach specified
-        if (response.data?.sendMessage?.message) {
-          const botMessage = {
-            id: `bot-${Date.now()}`,
-            content: response.data.sendMessage.message,
-            is_from_bot: true,
-            sender_type: "assistant",
-            chat_id: chatId,
-            user_id: user?.id,
-            created_at: new Date().toISOString(),
-            __typename: "messages",
-          };
-
-          // Append bot message to cache without overwriting existing messages
-          const currentData = client.cache.readQuery({
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId }
-          }) as any;
-
-          client.cache.writeQuery({
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId },
-            data: {
-              messages: [
-                ...(currentData?.messages || []),
-                botMessage,
-              ],
-            },
-          });
-
-          // Update localStorage as well
-          try {
-            const allMessages = [...(currentData?.messages || []), botMessage];
-            localStorage.setItem(
-              `chat_messages_${chatId}`,
-              JSON.stringify(allMessages),
-            );
-          } catch (error) {
-            console.warn("Failed to store messages in localStorage:", error);
-          }
-        } else {
-          console.warn("No bot message in response:", response);
-          // Remove thinking indicator even if no response
-          await simulateOfflineResponse(userMessage, thinkingMsgId, true);
-        }
+        // Do NOT append response.data.sendMessage.message directly
+        // Instead, the polling mechanism will detect when the bot reply appears in the database
+        // and will automatically remove the thinking indicator and add the real bot message
+        
+        console.log("Message sent successfully. Waiting for bot reply to appear in database via subscription/polling...");
 
       } catch (actionError) {
         console.warn("sendMessage action failed:", actionError);
+        
+        // Remove this thinking indicator from pending list since sendMessage failed
+        setPendingThinkingMessages(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(thinkingMsgId);
+          return newSet;
+        });
         
         if (
           actionError.message?.includes("Failed to fetch") ||
@@ -258,6 +282,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       }
     } catch (error) {
       console.error("Unexpected error in backend operations:", error);
+      
+      // Remove this thinking indicator from pending list
+      setPendingThinkingMessages(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(thinkingMsgId);
+        return newSet;
+      });
+      
       await simulateOfflineResponse(userMessage, thinkingMsgId, true);
     }
   };
@@ -294,34 +326,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
           // Remove thinking indicator and add real response
           removeMessageFromCache(thinkingMsgId);
-
+          setPendingThinkingMessages(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(thinkingMsgId);
+            return newSet;
+          });
+          
           if (botResponse.data?.insert_messages_one) {
-            const currentData = client.cache.readQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId }
-            }) as any;
-
-            client.cache.writeQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-              data: {
-                messages: [
-                  ...(currentData?.messages || []),
-                  botResponse.data.insert_messages_one,
-                ],
-              },
-            });
-
-            // Update localStorage as well
-            try {
-              const allMessages = [...(currentData?.messages || []), botResponse.data.insert_messages_one];
-              localStorage.setItem(
-                `chat_messages_${chatId}`,
-                JSON.stringify(allMessages),
-              );
-            } catch (error) {
-              console.warn("Failed to store messages in localStorage:", error);
-            }
+            addMessageToCache(botResponse.data.insert_messages_one);
           }
 
         } catch (fallbackError) {
@@ -339,6 +351,13 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   };
 
   const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, isError = false) => {
+    // Remove this thinking indicator from pending list
+    setPendingThinkingMessages(prev => {
+      const newSet = new Set(prev);
+      newSet.delete(thinkingMsgId);
+      return newSet;
+    });
+
     // Show offline notice if not shown before
     if (!localStorage.getItem("offlineModeNoticeShown")) {
       setTimeout(() => {
@@ -369,32 +388,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       };
 
       // Add simulated response to cache
-      const currentData = client.cache.readQuery({
-        query: GET_MESSAGES,
-        variables: { chat_id: chatId }
-      }) as any;
-
-      client.cache.writeQuery({
-        query: GET_MESSAGES,
-        variables: { chat_id: chatId },
-        data: {
-          messages: [
-            ...(currentData?.messages || []),
-            botResponseData,
-          ],
-        },
-      });
-
-      // Update localStorage as well
-      try {
-        const allMessages = [...(currentData?.messages || []), botResponseData];
-        localStorage.setItem(
-          `chat_messages_${chatId}`,
-          JSON.stringify(allMessages),
-        );
-      } catch (error) {
-        console.warn("Failed to store messages in localStorage:", error);
-      }
+      addMessageToCache(botResponseData);
     }, 1200);
   };
 
