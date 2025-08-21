@@ -311,17 +311,9 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                             <span className="text-gray-500 text-xs sm:text-sm">Thinking...</span>
                           </div>
                         ) : (
-                          <div>
-                            <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                              {message.content}
-                            </p>
-                            {isTemporary && (
-                              <div className="flex items-center gap-1 mt-1">
-                                <div className="w-1 h-1 bg-blue-200 rounded-full animate-pulse"></div>
-                                <span className="text-xs text-blue-200 opacity-75">Sending...</span>
-                              </div>
-                            )}
-                          </div>
+                          <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                            {message.content}
+                          </p>
                         )}
 
                         {/* Timestamp */}
