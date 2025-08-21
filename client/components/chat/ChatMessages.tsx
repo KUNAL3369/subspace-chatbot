@@ -14,6 +14,7 @@ interface Message {
   chat_id: string;
   user_id: string;
   isThinking?: boolean; // Special flag for thinking indicator
+  isTemporary?: boolean; // Special flag for temporary user messages
 }
 
 interface ChatMessagesProps {
@@ -80,7 +81,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     },
   );
 
-  // Get current messages from Apollo cache (includes optimistic updates)
+  // Get current messages from Apollo cache (includes optimistic updates and temporary messages)
   const [displayMessages, setDisplayMessages] = useState<Message[]>([]);
 
   useEffect(() => {
@@ -89,7 +90,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       return;
     }
 
-    // Try to get messages from cache first (for immediate updates)
+    // Try to get messages from cache first (for immediate updates including temporary messages)
     let messages: Message[] = [];
     
     try {
@@ -120,19 +121,20 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       }
     }
 
-    // Sort messages by creation time
+    // Sort messages by creation time (includes temporary messages)
     const sortedMessages = [...messages].sort(
       (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
     setDisplayMessages(sortedMessages);
 
-    // Store messages in localStorage for persistence
+    // Store messages in localStorage for persistence (excluding temporary messages)
     if (sortedMessages.length > 0) {
       try {
+        const persistentMessages = sortedMessages.filter(msg => !msg.isTemporary);
         localStorage.setItem(
           `chat_messages_${chatId}`,
-          JSON.stringify(sortedMessages),
+          JSON.stringify(persistentMessages),
         );
       } catch (error) {
         console.warn("Failed to store messages in localStorage:", error);
@@ -192,14 +194,14 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
   if (!chatId) {
     return (
       <div className="flex-1 flex items-center justify-center bg-white">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Bot className="w-8 h-8 text-blue-600" />
+        <div className="text-center max-w-md px-4">
+          <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <Bot className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" />
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">
+          <h2 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
             Welcome to AI Assistant
           </h2>
-          <p className="text-gray-600 mb-6">
+          <p className="text-sm sm:text-base text-gray-600 mb-6">
             Start a new conversation or select an existing chat from the sidebar
             to begin.
           </p>
@@ -228,29 +230,30 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
   return (
     <div className="flex-1 flex flex-col bg-gradient-to-b from-gray-50 to-white relative overflow-hidden">
-      <ScrollArea className="flex-1 p-4 chat-scrollbar overflow-y-auto max-h-full">
-        <div className="max-w-4xl mx-auto space-y-4">
+      <ScrollArea className="flex-1 p-3 sm:p-4 chat-scrollbar overflow-y-auto max-h-full">
+        <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
           {displayMessages.length === 0 ? (
-            <div className="text-center py-16">
+            <div className="text-center py-8 sm:py-16 px-4">
               <div className="relative">
-                <div className="w-20 h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-6 shadow-lg">
-                  <Bot className="w-10 h-10 text-white" />
+                <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-br from-blue-500 to-blue-600 rounded-3xl flex items-center justify-center mx-auto mb-4 sm:mb-6 shadow-lg">
+                  <Bot className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
                 </div>
-                <div className="absolute -top-2 -right-2 w-6 h-6 bg-green-500 rounded-full border-4 border-white"></div>
+                <div className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-5 h-5 sm:w-6 sm:h-6 bg-green-500 rounded-full border-2 sm:border-4 border-white"></div>
               </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-3">
+              <h3 className="text-xl sm:text-2xl font-semibold text-gray-900 mb-2 sm:mb-3">
                 Ready to chat!
               </h3>
-              <p className="text-gray-600 text-lg leading-relaxed max-w-md mx-auto">
+              <p className="text-sm sm:text-lg text-gray-600 leading-relaxed max-w-sm sm:max-w-md mx-auto">
                 Send a message to start an intelligent conversation with your AI
                 assistant.
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {displayMessages.map((message, index) => {
                 const isBot = message.is_from_bot;
                 const isThinking = message.isThinking;
+                const isTemporary = message.isTemporary;
                 const showAvatar =
                   index === 0 || displayMessages[index - 1]?.is_from_bot !== isBot;
 
@@ -258,7 +261,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                   <div
                     key={message.id}
                     className={cn(
-                      "flex items-end gap-3 group",
+                      "flex items-end gap-2 sm:gap-3 group",
                       !isBot ? "flex-row-reverse" : "flex-row",
                       "message-enter", // Animation class
                     )}
@@ -266,7 +269,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                     {/* Avatar */}
                     <div
                       className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-200",
+                        "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center flex-shrink-0 transition-all duration-200",
                         showAvatar ? "opacity-100" : "opacity-0",
                         isBot
                           ? "bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg"
@@ -275,28 +278,30 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                     >
                       {isBot ? (
                         isThinking ? (
-                          <Loader2 className="w-5 h-5 text-white animate-spin" />
+                          <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 text-white animate-spin" />
                         ) : (
-                          <Bot className="w-5 h-5 text-white" />
+                          <Bot className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                         )
                       ) : (
-                        <User className="w-5 h-5 text-white" />
+                        <User className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                       )}
                     </div>
 
                     {/* Message bubble */}
                     <div
                       className={cn(
-                        "max-w-[75%] md:max-w-[60%] lg:max-w-[50%] group",
+                        "max-w-[85%] sm:max-w-[75%] md:max-w-[60%] lg:max-w-[50%] group",
                         !isBot ? "items-end" : "items-start",
                       )}
                     >
                       <div
                         className={cn(
-                          "px-4 py-3 rounded-2xl shadow-sm relative transition-all duration-200 hover:shadow-md",
+                          "px-3 py-2 sm:px-4 sm:py-3 rounded-2xl shadow-sm relative transition-all duration-200 hover:shadow-md",
                           isBot
                             ? "bg-white border border-gray-200 text-gray-900 rounded-bl-md"
-                            : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
+                            : isTemporary
+                              ? "bg-gradient-to-br from-blue-400 to-blue-500 text-white rounded-br-md opacity-75"
+                              : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
                           isThinking && "animate-pulse",
                         )}
                       >
@@ -307,24 +312,32 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                               <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
                               <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
                             </div>
-                            <span className="text-gray-500 text-sm">Thinking...</span>
+                            <span className="text-gray-500 text-xs sm:text-sm">Thinking...</span>
                           </div>
                         ) : (
-                          <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                            {message.content}
-                          </p>
+                          <div>
+                            <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                              {message.content}
+                            </p>
+                            {isTemporary && (
+                              <div className="flex items-center gap-1 mt-1">
+                                <div className="w-1 h-1 bg-blue-200 rounded-full animate-pulse"></div>
+                                <span className="text-xs text-blue-200 opacity-75">Sending...</span>
+                              </div>
+                            )}
+                          </div>
                         )}
 
                         {/* Timestamp */}
                         {!isThinking && (
                           <div
                             className={cn(
-                              "flex items-center gap-2 mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
+                              "flex items-center gap-2 mt-1 sm:mt-2 text-xs opacity-70 transition-opacity group-hover:opacity-100",
                               isBot ? "text-gray-500" : "text-blue-100",
                             )}
                           >
                             <span>{formatTime(message.created_at)}</span>
-                            {!isBot && (
+                            {!isBot && !isTemporary && (
                               <div className="flex gap-1">
                                 <div className="w-1 h-1 bg-current rounded-full opacity-60"></div>
                                 <div className="w-1 h-1 bg-current rounded-full opacity-40"></div>
@@ -336,10 +349,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                         {/* Speech bubble tail */}
                         <div
                           className={cn(
-                            "absolute bottom-0 w-4 h-4 transform",
+                            "absolute bottom-0 w-3 h-3 sm:w-4 sm:h-4 transform",
                             isBot
-                              ? "-left-2 bg-white border-l border-b border-gray-200 rounded-bl-full rotate-0"
-                              : "-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0",
+                              ? "-left-1 sm:-left-2 bg-white border-l border-b border-gray-200 rounded-bl-full rotate-0"
+                              : isTemporary
+                                ? "-right-1 sm:-right-2 bg-gradient-to-br from-blue-400 to-blue-500 rounded-br-full rotate-0"
+                                : "-right-1 sm:-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0",
                           )}
                           style={{
                             clipPath: isBot
@@ -354,7 +369,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
               })}
             </div>
           )}
-          <div ref={messagesEndRef} className="h-4" />
+          <div ref={messagesEndRef} className="h-2 sm:h-4" />
         </div>
       </ScrollArea>
     </div>
