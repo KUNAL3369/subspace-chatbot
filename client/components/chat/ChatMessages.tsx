@@ -190,15 +190,27 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           query: GET_MESSAGES,
           variables: { chat_id: chatId },
         });
-        
+
         if ((cacheData as any)?.messages) {
-          const sortedMessages = [...(cacheData as any).messages].sort(
-            (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-          );
-          setDisplayMessages(sortedMessages);
+          const newMessages = (cacheData as any).messages;
+          console.log("Cache update detected, new messages:", newMessages);
+
+          // Only update if we have more messages or different messages
+          if (newMessages.length > displayMessages.length ||
+              JSON.stringify(newMessages.map(m => m.id)) !== JSON.stringify(displayMessages.map(m => m.id))) {
+
+            const sortedMessages = [...newMessages].sort(
+              (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+            );
+
+            console.log("Updating displayMessages from cache watcher:", sortedMessages);
+            setDisplayMessages(sortedMessages);
+          } else {
+            console.log("Cache update ignored - no new messages");
+          }
         }
       } catch (error) {
-        // Cache might not be available yet, ignore
+        console.log("Cache read error in watcher, ignoring:", error);
       }
     };
 
@@ -211,7 +223,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     });
 
     return unsubscribe;
-  }, [chatId, client.cache]);
+  }, [chatId, client.cache, displayMessages]);
 
   const formatTime = (dateString: string) => {
     return new Date(dateString).toLocaleTimeString([], {
