@@ -211,7 +211,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           const currentData = client.cache.readQuery({
             query: GET_MESSAGES,
             variables: { chat_id: chatId }
-          });
+          }) as any;
 
           client.cache.writeQuery({
             query: GET_MESSAGES,
@@ -299,7 +299,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             const currentData = client.cache.readQuery({
               query: GET_MESSAGES,
               variables: { chat_id: chatId }
-            });
+            }) as any;
 
             client.cache.writeQuery({
               query: GET_MESSAGES,
@@ -372,7 +372,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       const currentData = client.cache.readQuery({
         query: GET_MESSAGES,
         variables: { chat_id: chatId }
-      });
+      }) as any;
 
       client.cache.writeQuery({
         query: GET_MESSAGES,
