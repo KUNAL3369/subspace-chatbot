@@ -36,7 +36,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     localStorage.getItem("networkIssuesDetected") === "true",
   );
   const [pendingThinkingMessages, setPendingThinkingMessages] = useState<Set<string>>(new Set());
-  const [temporaryUserMessages, setTemporaryUserMessages] = useState<Set<string>>(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
