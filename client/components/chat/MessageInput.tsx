@@ -340,9 +340,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }
   };
 
-  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string, userMsgId: string) => {
+  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string) => {
     try {
-      // Insert user message to database directly
+      // Insert user message to database directly (but keep the UI version as well)
       await insertMessageFallback({
         variables: {
           object: {
@@ -353,14 +353,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             user_id: user?.id,
           },
         },
-      });
-
-      // Remove temporary user message since we inserted it to database
-      removeMessageFromCache(userMsgId);
-      setTemporaryUserMessages(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(userMsgId);
-        return newSet;
       });
 
       // Replace thinking indicator with fallback bot response after short delay
@@ -385,14 +377,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             newSet.delete(thinkingMsgId);
             return newSet;
           });
-          
+
           if (botResponse.data?.insert_messages_one) {
             addMessageToCache(botResponse.data.insert_messages_one);
           }
 
         } catch (fallbackError) {
           console.error("Fallback bot response insertion failed:", fallbackError);
-          await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId, true);
+          await simulateOfflineResponse(userMessage, thinkingMsgId, true);
         }
       }, 800);
 
@@ -400,7 +392,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       console.error("Fallback user message insertion failed:", fallbackError);
       localStorage.setItem("networkIssuesDetected", "true");
       setHasNetworkIssues(true);
-      await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId, true);
+      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
     }
   };
 
