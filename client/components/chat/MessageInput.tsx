@@ -194,9 +194,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         // Remove thinking indicator first
         removeMessageFromCache(thinkingMsgId);
 
-        // Add bot response to cache using the exact structure specified
+        // Add bot response to cache using exact approach specified
         if (response.data?.sendMessage?.message) {
-          const botMessageData = {
+          const botMessage = {
             id: `bot-${Date.now()}`,
             content: response.data.sendMessage.message,
             is_from_bot: true,
@@ -204,11 +204,36 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             chat_id: chatId,
             user_id: user?.id,
             created_at: new Date().toISOString(),
-            __typename: "messages"
+            __typename: "messages",
           };
 
-          // Add bot response to cache without overwriting existing messages
-          addMessageToCache(botMessageData);
+          // Append bot message to cache without overwriting existing messages
+          const currentData = client.cache.readQuery({
+            query: GET_MESSAGES,
+            variables: { chat_id: chatId }
+          });
+
+          client.cache.writeQuery({
+            query: GET_MESSAGES,
+            variables: { chat_id: chatId },
+            data: {
+              messages: [
+                ...(currentData?.messages || []),
+                botMessage,
+              ],
+            },
+          });
+
+          // Update localStorage as well
+          try {
+            const allMessages = [...(currentData?.messages || []), botMessage];
+            localStorage.setItem(
+              `chat_messages_${chatId}`,
+              JSON.stringify(allMessages),
+            );
+          } catch (error) {
+            console.warn("Failed to store messages in localStorage:", error);
+          }
         } else {
           console.warn("No bot message in response:", response);
           // Remove thinking indicator even if no response
