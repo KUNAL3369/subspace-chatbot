@@ -297,9 +297,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                           "px-3 py-2 sm:px-4 sm:py-3 rounded-2xl shadow-sm relative transition-all duration-200 hover:shadow-md",
                           isBot
                             ? "bg-white border border-gray-200 text-gray-900 rounded-bl-md"
-                            : isTemporary
-                              ? "bg-gradient-to-br from-blue-400 to-blue-500 text-white rounded-br-md opacity-75"
-                              : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
+                            : "bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-br-md",
                           isThinking && "animate-pulse",
                         )}
                       >
