@@ -194,9 +194,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
               !pendingThinkingMessages.has(msg.id)
             );
 
-            // Merge server messages with cache messages, preserving temporary user messages
-            const mergedMessages = mergeMessagesPreservingTemporaryMessages(
-              freshData.messages, 
+            // Merge server messages with cache messages, preserving user messages
+            const mergedMessages = mergeMessagesPreservingUserMessages(
+              freshData.messages,
               messagesWithoutThinking
             );
 
