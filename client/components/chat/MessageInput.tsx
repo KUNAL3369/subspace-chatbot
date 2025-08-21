@@ -226,7 +226,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }, 2000); // Poll every 2 seconds
 
     return () => clearInterval(pollInterval);
-  }, [pendingThinkingMessages, temporaryUserMessages, chatId, client]);
+  }, [pendingThinkingMessages, chatId, client]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
