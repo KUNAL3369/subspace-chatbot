@@ -79,7 +79,7 @@ export function ChatInterface() {
 
       {/* Main chat area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile header */}
+        {/* Header - Mobile */}
         <div className="md:hidden bg-white border-b border-gray-200 p-3 sm:p-4 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center space-x-3">
             <Button
@@ -98,11 +98,58 @@ export function ChatInterface() {
               AI Assistant
             </h1>
           </div>
-          {selectedChatId && (
-            <div className="text-xs sm:text-sm text-gray-500">
-              Chat active
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            {selectedChatId && (
+              <div className="text-xs sm:text-sm text-gray-500">
+                Chat active
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              size="sm"
+              asChild
+              className="p-2 hover:bg-gray-100 rounded-lg"
+            >
+              <a
+                href="https://github.com/KUNAL3369/subspace-chatbot"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="View on GitHub"
+              >
+                <Github className="w-5 h-5 text-gray-700" />
+              </a>
+            </Button>
+          </div>
+        </div>
+
+        {/* Header - Desktop */}
+        <div className="hidden md:flex bg-white border-b border-gray-200 p-4 items-center justify-between sticky top-0 z-40">
+          <div className="flex items-center space-x-3">
+            <h1 className="text-lg font-semibold text-gray-900">
+              AI Assistant
+            </h1>
+            {selectedChatId && (
+              <div className="text-sm text-gray-500">
+                • Chat active
+              </div>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            asChild
+            className="flex items-center gap-2 p-2 hover:bg-gray-100 rounded-lg"
+          >
+            <a
+              href="https://github.com/KUNAL3369/subspace-chatbot"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="View on GitHub"
+            >
+              <Github className="w-5 h-5 text-gray-700" />
+              <span className="text-sm text-gray-700">View on GitHub</span>
+            </a>
+          </Button>
         </div>
 
         {/* Chat messages area */}
