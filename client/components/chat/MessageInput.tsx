@@ -96,6 +96,35 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
+  const removeMessageFromCache = (messageId: string) => {
+    client.cache.updateQuery(
+      {
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+      },
+      (data) => {
+        if (!data) return data;
+        
+        const filteredMessages = data.messages.filter((msg: any) => msg.id !== messageId);
+        
+        // Store in localStorage for persistence
+        try {
+          localStorage.setItem(
+            `chat_messages_${chatId}`,
+            JSON.stringify(filteredMessages),
+          );
+        } catch (error) {
+          console.warn("Failed to store messages in localStorage:", error);
+        }
+
+        return {
+          ...data,
+          messages: filteredMessages,
+        };
+      },
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim() || !chatId || isSubmitting) return;
@@ -160,110 +189,30 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           },
         });
 
-        console.log("Backend response received, fetching updated messages...");
+        console.log("Backend response received:", response);
         
         // Remove thinking indicator first
-        client.cache.updateQuery(
-          {
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId },
-          },
-          (data) => {
-            if (!data) return data;
-            return {
-              ...data,
-              messages: data.messages.filter((msg: any) => msg.id !== thinkingMsgId),
-            };
-          },
-        );
+        removeMessageFromCache(thinkingMsgId);
 
-        // Fetch fresh messages from server to get the new bot response
-        const { data: freshData } = await client.query({
-          query: GET_MESSAGES,
-          variables: { chat_id: chatId },
-          fetchPolicy: "network-only",
-        });
+        // Add bot response to cache using the exact structure specified
+        if (response.data?.sendMessage?.message) {
+          const botMessageData = {
+            id: `bot-${Date.now()}`,
+            content: response.data.sendMessage.message,
+            is_from_bot: true,
+            sender_type: "assistant",
+            chat_id: chatId,
+            user_id: user?.id,
+            created_at: new Date().toISOString(),
+            __typename: "messages"
+          };
 
-        if (freshData?.messages) {
-          // Get the current messages from cache
-          const currentCache = client.cache.readQuery({
-            query: GET_MESSAGES,
-            variables: { chat_id: chatId },
-          });
-          
-          const currentMessages = (currentCache as any)?.messages || [];
-          
-          // Find new messages from server that we don't have in cache yet
-          const newMessagesFromServer = freshData.messages.filter((serverMsg: any) => {
-            return !currentMessages.find((cacheMsg: any) => 
-              cacheMsg.id === serverMsg.id ||
-              (cacheMsg.content === serverMsg.content && 
-               cacheMsg.sender_type === serverMsg.sender_type &&
-               Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
-            );
-          });
-
-          // If we have new messages from server (like bot responses), add them to cache
-          if (newMessagesFromServer.length > 0) {
-            newMessagesFromServer.forEach((newMsg: any) => {
-              addMessageToCache(newMsg);
-            });
-          } else {
-            // If no new messages, just update the cache with server data to ensure consistency
-            // but preserve our optimistic user message if it's not in server data yet
-            const hasUserMessage = freshData.messages.some((msg: any) =>
-              msg.content === userMessage && msg.sender_type === "user"
-            );
-
-            if (!hasUserMessage) {
-              // Keep our optimistic user message and merge with server data
-              const userMsgFromCache = currentMessages.find((msg: any) => 
-                msg.content === userMessage && msg.sender_type === "user"
-              );
-              
-              if (userMsgFromCache) {
-                const mergedMessages = [...freshData.messages, userMsgFromCache].sort(
-                  (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-                );
-                
-                client.cache.writeQuery({
-                  query: GET_MESSAGES,
-                  variables: { chat_id: chatId },
-                  data: { messages: mergedMessages },
-                });
-              } else {
-                client.cache.writeQuery({
-                  query: GET_MESSAGES,
-                  variables: { chat_id: chatId },
-                  data: freshData,
-                });
-              }
-            } else {
-              // Server has our user message, just use server data
-              client.cache.writeQuery({
-                query: GET_MESSAGES,
-                variables: { chat_id: chatId },
-                data: freshData,
-              });
-            }
-          }
-
-          // Store final state in localStorage
-          try {
-            const finalCache = client.cache.readQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-            });
-            
-            if (finalCache) {
-              localStorage.setItem(
-                `chat_messages_${chatId}`,
-                JSON.stringify((finalCache as any).messages),
-              );
-            }
-          } catch (error) {
-            console.warn("Failed to store messages in localStorage:", error);
-          }
+          // Add bot response to cache without overwriting existing messages
+          addMessageToCache(botMessageData);
+        } else {
+          console.warn("No bot message in response:", response);
+          // Remove thinking indicator even if no response
+          await simulateOfflineResponse(userMessage, thinkingMsgId, true);
         }
 
       } catch (actionError) {
@@ -319,20 +268,11 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           });
 
           // Remove thinking indicator and add real response
-          client.cache.updateQuery(
-            {
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-            },
-            (data) => {
-              if (!data) return data;
-              const filteredMessages = data.messages.filter((msg: any) => msg.id !== thinkingMsgId);
-              return {
-                ...data,
-                messages: [...filteredMessages, botResponse.data.insert_messages_one],
-              };
-            },
-          );
+          removeMessageFromCache(thinkingMsgId);
+          
+          if (botResponse.data?.insert_messages_one) {
+            addMessageToCache(botResponse.data.insert_messages_one);
+          }
 
         } catch (fallbackError) {
           console.error("Fallback bot response insertion failed:", fallbackError);
@@ -363,6 +303,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
     // Replace thinking indicator with simulated response after delay
     setTimeout(() => {
+      // Remove thinking indicator
+      removeMessageFromCache(thinkingMsgId);
+
+      // Add simulated bot response
       const botResponseData = {
         id: `offline-bot-${Date.now()}`,
         content: `I'm simulating a response to: "${userMessage}"\n\n🔌 This is an offline simulation because your backend is not accessible. Messages are only visible in this session and won't be saved.`,
@@ -374,21 +318,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         __typename: "messages",
       };
 
-      // Remove thinking indicator and add simulated response
-      client.cache.updateQuery(
-        {
-          query: GET_MESSAGES,
-          variables: { chat_id: chatId },
-        },
-        (data) => {
-          if (!data) return { messages: [botResponseData] };
-          const filteredMessages = data.messages.filter((msg: any) => msg.id !== thinkingMsgId);
-          return {
-            ...data,
-            messages: [...filteredMessages, botResponseData],
-          };
-        },
-      );
+      // Add simulated response to cache
+      addMessageToCache(botResponseData);
     }, 1200);
   };
 
