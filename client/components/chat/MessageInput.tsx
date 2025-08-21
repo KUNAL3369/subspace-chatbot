@@ -268,9 +268,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     setMessage("");
     setIsSubmitting(true);
 
-    // STEP 1: IMMEDIATELY show user message in UI as TEMPORARY
+    // STEP 1: IMMEDIATELY show user message in UI as PERMANENT
     const userMessageData = {
-      id: `temp-user-${Date.now()}-${Math.random()}`,
+      id: `user-${Date.now()}-${Math.random()}`,
       content: userMessage,
       is_from_bot: false,
       sender_type: "user",
@@ -278,14 +278,11 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       user_id: user?.id,
       created_at: new Date().toISOString(),
       __typename: "messages",
-      isTemporary: true, // Mark as temporary until server confirms
+      isTemporary: false, // Keep user messages permanent
     };
 
-    // Add temporary user message to cache immediately
+    // Add user message to cache immediately and keep it permanent
     addMessageToCache(userMessageData);
-    
-    // Track this as a temporary user message
-    setTemporaryUserMessages(prev => new Set([...prev, userMessageData.id]));
 
     // STEP 2: IMMEDIATELY show a "thinking" indicator for bot response
     const thinkingMessageData = {
