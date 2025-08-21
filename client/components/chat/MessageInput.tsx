@@ -127,57 +127,26 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
-  const mergeMessagesPreservingTemporaryMessages = (serverMessages: any[], cacheMessages: any[]) => {
-    // Start with cache messages (which include temporary user messages and thinking indicators)
+  const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
+    // Start with cache messages (which include user messages and thinking indicators)
     const mergedMessages = [...cacheMessages];
-    
+
     // Add any new server messages that aren't already in the cache
     serverMessages.forEach((serverMsg: any) => {
-      const existsInCache = mergedMessages.find((cacheMsg: any) => 
+      const existsInCache = mergedMessages.find((cacheMsg: any) =>
         cacheMsg.id === serverMsg.id ||
-        (cacheMsg.content === serverMsg.content && 
+        (cacheMsg.content === serverMsg.content &&
          cacheMsg.sender_type === serverMsg.sender_type &&
          Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
       );
-      
+
       if (!existsInCache) {
         mergedMessages.push(serverMsg);
       }
     });
 
-    // Check if any temporary user messages are now confirmed by the server
-    const confirmedTemporaryMessages = new Set<string>();
-    temporaryUserMessages.forEach(tempId => {
-      const tempMessage = mergedMessages.find(msg => msg.id === tempId);
-      if (tempMessage) {
-        // Check if server now has this message (not temporary)
-        const serverHasMessage = serverMessages.find(serverMsg => 
-          serverMsg.content === tempMessage.content && 
-          serverMsg.sender_type === 'user' &&
-          !serverMsg.isTemporary
-        );
-        
-        if (serverHasMessage) {
-          // Remove temporary version since server has confirmed it
-          confirmedTemporaryMessages.add(tempId);
-        }
-      }
-    });
-
-    // Remove confirmed temporary messages from cache
-    const finalMessages = mergedMessages.filter(msg => 
-      !confirmedTemporaryMessages.has(msg.id)
-    );
-
-    // Update temporary user messages state
-    setTemporaryUserMessages(prev => {
-      const newSet = new Set(prev);
-      confirmedTemporaryMessages.forEach(id => newSet.delete(id));
-      return newSet;
-    });
-
-    // Sort in chronological order
-    return finalMessages.sort(
+    // Sort in chronological order and return
+    return mergedMessages.sort(
       (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
   };
