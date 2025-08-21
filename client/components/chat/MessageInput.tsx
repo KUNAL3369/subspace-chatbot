@@ -294,9 +294,34 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
           // Remove thinking indicator and add real response
           removeMessageFromCache(thinkingMsgId);
-          
+
           if (botResponse.data?.insert_messages_one) {
-            addMessageToCache(botResponse.data.insert_messages_one);
+            const currentData = client.cache.readQuery({
+              query: GET_MESSAGES,
+              variables: { chat_id: chatId }
+            });
+
+            client.cache.writeQuery({
+              query: GET_MESSAGES,
+              variables: { chat_id: chatId },
+              data: {
+                messages: [
+                  ...(currentData?.messages || []),
+                  botResponse.data.insert_messages_one,
+                ],
+              },
+            });
+
+            // Update localStorage as well
+            try {
+              const allMessages = [...(currentData?.messages || []), botResponse.data.insert_messages_one];
+              localStorage.setItem(
+                `chat_messages_${chatId}`,
+                JSON.stringify(allMessages),
+              );
+            } catch (error) {
+              console.warn("Failed to store messages in localStorage:", error);
+            }
           }
 
         } catch (fallbackError) {
