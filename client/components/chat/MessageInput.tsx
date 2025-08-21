@@ -126,6 +126,30 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
+  const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
+    // Start with cache messages (which include user messages and thinking indicators)
+    const mergedMessages = [...cacheMessages];
+    
+    // Add any new server messages that aren't already in the cache
+    serverMessages.forEach((serverMsg: any) => {
+      const existsInCache = mergedMessages.find((cacheMsg: any) => 
+        cacheMsg.id === serverMsg.id ||
+        (cacheMsg.content === serverMsg.content && 
+         cacheMsg.sender_type === serverMsg.sender_type &&
+         Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
+      );
+      
+      if (!existsInCache) {
+        mergedMessages.push(serverMsg);
+      }
+    });
+
+    // Sort in chronological order
+    return mergedMessages.sort(
+      (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
+  };
+
   // Polling function to check for new bot messages and remove thinking indicators
   useEffect(() => {
     if (pendingThinkingMessages.size === 0 || !chatId) return;
@@ -140,7 +164,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         });
 
         if (freshData?.messages) {
-          // Get current cache data
+          // Get current cache data (includes user messages and thinking indicators)
           const currentData = client.cache.readQuery({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
@@ -160,20 +184,40 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                    );
           });
 
-          // If we found new bot messages, remove thinking indicators and add the new messages
+          // If we found new bot messages, merge them properly while preserving user messages
           if (newBotMessages.length > 0) {
             console.log("Found new bot messages from database:", newBotMessages);
             
-            // Remove all pending thinking indicators
-            pendingThinkingMessages.forEach(thinkingId => {
-              removeMessageFromCache(thinkingId);
-            });
-            setPendingThinkingMessages(new Set());
+            // Remove thinking indicators from current messages
+            const messagesWithoutThinking = currentMessages.filter((msg: any) => 
+              !pendingThinkingMessages.has(msg.id)
+            );
 
-            // Add new bot messages to cache in chronological order
-            newBotMessages.forEach((botMessage: any) => {
-              addMessageToCache(botMessage);
+            // Merge server messages with cache messages, preserving user messages
+            const mergedMessages = mergeMessagesPreservingUserMessages(
+              freshData.messages, 
+              messagesWithoutThinking
+            );
+
+            // Update cache with merged messages
+            client.cache.writeQuery({
+              query: GET_MESSAGES,
+              variables: { chat_id: chatId },
+              data: { messages: mergedMessages },
             });
+
+            // Update localStorage
+            try {
+              localStorage.setItem(
+                `chat_messages_${chatId}`,
+                JSON.stringify(mergedMessages),
+              );
+            } catch (error) {
+              console.warn("Failed to store messages in localStorage:", error);
+            }
+
+            // Clear pending thinking messages
+            setPendingThinkingMessages(new Set());
           }
         }
       } catch (error) {
