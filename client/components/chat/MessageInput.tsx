@@ -148,27 +148,35 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   };
 
   const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
+    console.log("Merging messages - server:", serverMessages);
+    console.log("Merging messages - cache:", cacheMessages);
+
     // Start with cache messages (which include user messages and thinking indicators)
+    // NEVER remove user messages from cache
     const mergedMessages = [...cacheMessages];
 
     // Add any new server messages that aren't already in the cache
     serverMessages.forEach((serverMsg: any) => {
+      // Only check for exact ID matches for server messages to avoid removing user messages
       const existsInCache = mergedMessages.find((cacheMsg: any) =>
-        cacheMsg.id === serverMsg.id ||
-        (cacheMsg.content === serverMsg.content &&
-         cacheMsg.sender_type === serverMsg.sender_type &&
-         Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
+        cacheMsg.id === serverMsg.id
       );
 
       if (!existsInCache) {
+        console.log("Adding new server message:", serverMsg);
         mergedMessages.push(serverMsg);
+      } else {
+        console.log("Server message already exists in cache:", serverMsg.id);
       }
     });
 
     // Sort in chronological order and return
-    return mergedMessages.sort(
+    const sortedMessages = mergedMessages.sort(
       (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
+
+    console.log("Final merged messages:", sortedMessages);
+    return sortedMessages;
   };
 
   // Polling function to check for new bot messages and remove thinking indicators
