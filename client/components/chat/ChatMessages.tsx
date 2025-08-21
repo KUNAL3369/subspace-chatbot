@@ -340,9 +340,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                             "absolute bottom-0 w-3 h-3 sm:w-4 sm:h-4 transform",
                             isBot
                               ? "-left-1 sm:-left-2 bg-white border-l border-b border-gray-200 rounded-bl-full rotate-0"
-                              : isTemporary
-                                ? "-right-1 sm:-right-2 bg-gradient-to-br from-blue-400 to-blue-500 rounded-br-full rotate-0"
-                                : "-right-1 sm:-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0",
+                              : "-right-1 sm:-right-2 bg-gradient-to-br from-blue-600 to-blue-700 rounded-br-full rotate-0",
                           )}
                           style={{
                             clipPath: isBot
