@@ -128,13 +128,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
     setDisplayMessages(sortedMessages);
 
-    // Store messages in localStorage for persistence (excluding temporary messages)
+    // Store messages in localStorage for persistence
     if (sortedMessages.length > 0) {
       try {
-        const persistentMessages = sortedMessages.filter(msg => !msg.isTemporary);
         localStorage.setItem(
           `chat_messages_${chatId}`,
-          JSON.stringify(persistentMessages),
+          JSON.stringify(sortedMessages),
         );
       } catch (error) {
         console.warn("Failed to store messages in localStorage:", error);
