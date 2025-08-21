@@ -36,6 +36,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     localStorage.getItem("networkIssuesDetected") === "true",
   );
   const [pendingThinkingMessages, setPendingThinkingMessages] = useState<Set<string>>(new Set());
+  const [temporaryUserMessages, setTemporaryUserMessages] = useState<Set<string>>(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
@@ -126,8 +127,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
-  const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
-    // Start with cache messages (which include user messages and thinking indicators)
+  const mergeMessagesPreservingTemporaryMessages = (serverMessages: any[], cacheMessages: any[]) => {
+    // Start with cache messages (which include temporary user messages and thinking indicators)
     const mergedMessages = [...cacheMessages];
     
     // Add any new server messages that aren't already in the cache
@@ -144,8 +145,39 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       }
     });
 
+    // Check if any temporary user messages are now confirmed by the server
+    const confirmedTemporaryMessages = new Set<string>();
+    temporaryUserMessages.forEach(tempId => {
+      const tempMessage = mergedMessages.find(msg => msg.id === tempId);
+      if (tempMessage) {
+        // Check if server now has this message (not temporary)
+        const serverHasMessage = serverMessages.find(serverMsg => 
+          serverMsg.content === tempMessage.content && 
+          serverMsg.sender_type === 'user' &&
+          !serverMsg.isTemporary
+        );
+        
+        if (serverHasMessage) {
+          // Remove temporary version since server has confirmed it
+          confirmedTemporaryMessages.add(tempId);
+        }
+      }
+    });
+
+    // Remove confirmed temporary messages from cache
+    const finalMessages = mergedMessages.filter(msg => 
+      !confirmedTemporaryMessages.has(msg.id)
+    );
+
+    // Update temporary user messages state
+    setTemporaryUserMessages(prev => {
+      const newSet = new Set(prev);
+      confirmedTemporaryMessages.forEach(id => newSet.delete(id));
+      return newSet;
+    });
+
     // Sort in chronological order
-    return mergedMessages.sort(
+    return finalMessages.sort(
       (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
   };
@@ -164,7 +196,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         });
 
         if (freshData?.messages) {
-          // Get current cache data (includes user messages and thinking indicators)
+          // Get current cache data (includes temporary user messages and thinking indicators)
           const currentData = client.cache.readQuery({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
@@ -184,7 +216,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                    );
           });
 
-          // If we found new bot messages, merge them properly while preserving user messages
+          // If we found new bot messages, merge them properly while preserving temporary messages
           if (newBotMessages.length > 0) {
             console.log("Found new bot messages from database:", newBotMessages);
             
@@ -193,8 +225,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
               !pendingThinkingMessages.has(msg.id)
             );
 
-            // Merge server messages with cache messages, preserving user messages
-            const mergedMessages = mergeMessagesPreservingUserMessages(
+            // Merge server messages with cache messages, preserving temporary user messages
+            const mergedMessages = mergeMessagesPreservingTemporaryMessages(
               freshData.messages, 
               messagesWithoutThinking
             );
@@ -226,7 +258,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }, 2000); // Poll every 2 seconds
 
     return () => clearInterval(pollInterval);
-  }, [pendingThinkingMessages, chatId, client]);
+  }, [pendingThinkingMessages, temporaryUserMessages, chatId, client]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,7 +268,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     setMessage("");
     setIsSubmitting(true);
 
-    // STEP 1: IMMEDIATELY show user message in UI (this happens synchronously)
+    // STEP 1: IMMEDIATELY show user message in UI as TEMPORARY
     const userMessageData = {
       id: `temp-user-${Date.now()}-${Math.random()}`,
       content: userMessage,
@@ -246,10 +278,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       user_id: user?.id,
       created_at: new Date().toISOString(),
       __typename: "messages",
+      isTemporary: true, // Mark as temporary until server confirms
     };
 
-    // Add user message to cache immediately
+    // Add temporary user message to cache immediately
     addMessageToCache(userMessageData);
+    
+    // Track this as a temporary user message
+    setTemporaryUserMessages(prev => new Set([...prev, userMessageData.id]));
 
     // STEP 2: IMMEDIATELY show a "thinking" indicator for bot response
     const thinkingMessageData = {
@@ -279,7 +315,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
     try {
       if (hasNetworkIssues) {
-        await simulateOfflineResponse(userMessage, thinkingMsgId);
+        await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId);
         return;
       }
 
@@ -295,9 +331,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         console.log("Backend response received:", response);
         
-        // Do NOT append response.data.sendMessage.message directly
-        // Instead, the polling mechanism will detect when the bot reply appears in the database
+        // The polling mechanism will detect when the bot reply appears in the database
         // and will automatically remove the thinking indicator and add the real bot message
+        // It will also handle removing temporary user messages once confirmed
         
         console.log("Message sent successfully. Waiting for bot reply to appear in database via subscription/polling...");
 
@@ -318,10 +354,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           console.log("Network issues detected, switching to offline mode");
           localStorage.setItem("networkIssuesDetected", "true");
           setHasNetworkIssues(true);
-          await simulateOfflineResponse(userMessage, thinkingMsgId);
+          await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId);
         } else {
           // Try fallback insertion
-          await handleFallbackInsertion(userMessage, thinkingMsgId);
+          await handleFallbackInsertion(userMessage, thinkingMsgId, userMsgId);
         }
       }
     } catch (error) {
@@ -334,11 +370,11 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         return newSet;
       });
       
-      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
+      await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId, true);
     }
   };
 
-  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string) => {
+  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string, userMsgId: string) => {
     try {
       // Insert user message to database directly
       await insertMessageFallback({
@@ -351,6 +387,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             user_id: user?.id,
           },
         },
+      });
+
+      // Remove temporary user message since we inserted it to database
+      removeMessageFromCache(userMsgId);
+      setTemporaryUserMessages(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(userMsgId);
+        return newSet;
       });
 
       // Replace thinking indicator with fallback bot response after short delay
@@ -382,7 +426,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         } catch (fallbackError) {
           console.error("Fallback bot response insertion failed:", fallbackError);
-          await simulateOfflineResponse(userMessage, thinkingMsgId, true);
+          await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId, true);
         }
       }, 800);
 
@@ -390,17 +434,20 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       console.error("Fallback user message insertion failed:", fallbackError);
       localStorage.setItem("networkIssuesDetected", "true");
       setHasNetworkIssues(true);
-      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
+      await simulateOfflineResponse(userMessage, thinkingMsgId, userMsgId, true);
     }
   };
 
-  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, isError = false) => {
+  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, userMsgId: string, isError = false) => {
     // Remove this thinking indicator from pending list
     setPendingThinkingMessages(prev => {
       const newSet = new Set(prev);
       newSet.delete(thinkingMsgId);
       return newSet;
     });
+
+    // Keep temporary user message since we're offline (don't remove it)
+    // It will remain as temporary until connection is restored
 
     // Show offline notice if not shown before
     if (!localStorage.getItem("offlineModeNoticeShown")) {
@@ -448,10 +495,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   }
 
   return (
-    <div className="border-t border-gray-200 bg-white p-4 shadow-lg">
+    <div className="border-t border-gray-200 bg-white p-3 sm:p-4 shadow-lg">
       <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
         <div className="relative">
-          <div className="flex items-end gap-3 bg-gray-50 rounded-2xl border border-gray-200 p-3 transition-all duration-200 focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-50">
+          <div className="flex items-end gap-2 sm:gap-3 bg-gray-50 rounded-2xl border border-gray-200 p-2 sm:p-3 transition-all duration-200 focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-50">
             <div className="flex-1 relative">
               <Textarea
                 ref={textareaRef}
@@ -459,12 +506,12 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                 onChange={(e) => setMessage(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Type your message..."
-                className="min-h-[44px] max-h-32 resize-none border-0 bg-transparent placeholder:text-gray-500 focus:ring-0 focus:outline-none text-[15px] leading-relaxed py-2 px-0"
+                className="min-h-[40px] sm:min-h-[44px] max-h-32 resize-none border-0 bg-transparent placeholder:text-gray-500 focus:ring-0 focus:outline-none text-sm sm:text-[15px] leading-relaxed py-2 px-0"
                 disabled={isSubmitting}
                 rows={1}
                 style={{
                   height: "auto",
-                  minHeight: "44px",
+                  minHeight: "40px",
                 }}
               />
             </div>
@@ -474,18 +521,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
               size="sm"
               disabled={!message.trim() || isSubmitting}
               className={cn(
-                "h-10 w-10 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md flex-shrink-0",
+                "h-9 w-9 sm:h-10 sm:w-10 rounded-xl transition-all duration-200 shadow-sm hover:shadow-md flex-shrink-0",
                 message.trim() && !isSubmitting
                   ? "bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 scale-100"
                   : "bg-gray-300 hover:bg-gray-400 scale-95",
               )}
             >
               {isSubmitting ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader2 className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
               ) : (
                 <Send
                   className={cn(
-                    "w-5 h-5 transition-transform duration-200",
+                    "w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-200",
                     message.trim() ? "text-white" : "text-gray-500",
                   )}
                 />
@@ -494,8 +541,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           </div>
 
           {/* Tips and character count */}
-          <div className="flex justify-between items-center mt-3 px-2">
-            <div className="flex items-center gap-4 text-xs text-gray-500">
+          <div className="flex justify-between items-center mt-2 sm:mt-3 px-1 sm:px-2">
+            <div className="hidden sm:flex items-center gap-4 text-xs text-gray-500">
               <span className="flex items-center gap-1">
                 <kbd className="px-1.5 py-0.5 bg-gray-100 border border-gray-300 rounded text-xs">
                   Enter
@@ -515,7 +562,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             </div>
             <span
               className={cn(
-                "text-xs transition-colors duration-200",
+                "text-xs transition-colors duration-200 ml-auto",
                 message.length > 1800
                   ? "text-orange-500"
                   : message.length > 1900
