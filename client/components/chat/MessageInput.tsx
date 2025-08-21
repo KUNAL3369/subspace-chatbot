@@ -396,7 +396,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }
   };
 
-  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, userMsgId: string, isError = false) => {
+  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, isError = false) => {
     // Remove this thinking indicator from pending list
     setPendingThinkingMessages(prev => {
       const newSet = new Set(prev);
@@ -404,14 +404,13 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       return newSet;
     });
 
-    // Keep temporary user message since we're offline (don't remove it)
-    // It will remain as temporary until connection is restored
+    // User messages remain permanent and visible in the UI
 
     // Show offline notice if not shown before
     if (!localStorage.getItem("offlineModeNoticeShown")) {
       setTimeout(() => {
         alert(
-          isError 
+          isError
             ? "🔌 Connection Error\n\nThe chat is working in offline mode due to connection issues. Messages are visible but won't be saved to the database."
             : "🔌 Offline Mode Active\n\nYour chat is working in offline mode. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your connection is restored."
         );
