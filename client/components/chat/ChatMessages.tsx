@@ -252,7 +252,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
               {displayMessages.map((message, index) => {
                 const isBot = message.is_from_bot;
                 const isThinking = message.isThinking;
-                const isTemporary = message.isTemporary;
                 const showAvatar =
                   index === 0 || displayMessages[index - 1]?.is_from_bot !== isBot;
 
