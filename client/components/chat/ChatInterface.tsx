@@ -5,7 +5,7 @@ import { ChatMessages } from "./ChatMessages";
 import { MessageInput } from "./MessageInput";
 import { AuthForm } from "../auth/AuthForm";
 import { Button } from "@/components/ui/button";
-import { Menu, X } from "lucide-react";
+import { Menu, X, Github } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function ChatInterface() {
