@@ -61,23 +61,44 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         variables: { chat_id: chatId },
       },
       (data) => {
-        if (!data) return { messages: [messageData] };
-        
-        // Check if message already exists to avoid duplicates
-        const existingMessage = data.messages.find((msg: any) => 
-          msg.id === messageData.id || 
-          (msg.content === messageData.content && 
-           msg.sender_type === messageData.sender_type &&
-           Math.abs(new Date(msg.created_at).getTime() - new Date(messageData.created_at).getTime()) < 1000)
+        console.log("Adding message to cache:", messageData);
+        console.log("Current cache data:", data);
+
+        if (!data) {
+          console.log("No existing data, creating new messages array");
+          return { messages: [messageData] };
+        }
+
+        // Strict duplicate check - don't add if exact same message exists
+        const exactDuplicate = data.messages.find((msg: any) =>
+          msg.id === messageData.id
         );
-        
-        if (existingMessage) {
+
+        if (exactDuplicate) {
+          console.log("Exact duplicate found, skipping:", exactDuplicate);
           return data;
         }
 
+        // For user messages, check for similar content to prevent near-duplicates
+        if (!messageData.is_from_bot) {
+          const similarUserMessage = data.messages.find((msg: any) =>
+            !msg.is_from_bot &&
+            msg.content === messageData.content &&
+            Math.abs(new Date(msg.created_at).getTime() - new Date(messageData.created_at).getTime()) < 5000
+          );
+
+          if (similarUserMessage) {
+            console.log("Similar user message found, keeping original:", similarUserMessage);
+            return data;
+          }
+        }
+
+        // Always append, never replace
         const updatedMessages = [...(data.messages || []), messageData].sort(
           (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
+
+        console.log("Updated messages after adding:", updatedMessages);
 
         // Store in localStorage for persistence
         try {
