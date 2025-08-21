@@ -90,56 +90,86 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       return;
     }
 
-    // Try to get messages from cache first (for immediate updates including temporary messages)
+    console.log("ChatMessages useEffect triggered for chatId:", chatId);
+    console.log("subscriptionData:", subscriptionData);
+    console.log("queryData:", queryData);
+
+    // Priority order: Cache > Subscription > Query > LocalStorage
     let messages: Message[] = [];
-    
+
+    // 1. Try to get messages from cache first (highest priority)
     try {
       const cacheData = client.cache.readQuery({
         query: GET_MESSAGES,
         variables: { chat_id: chatId },
       });
       messages = (cacheData as any)?.messages || [];
+      console.log("Messages from cache:", messages);
     } catch (cacheError) {
-      // Cache might be empty, fall back to subscription or query data
-      messages = subscriptionData?.messages || queryData?.messages || [];
+      console.log("Cache read failed, falling back to server data");
     }
 
-    // If cache is empty but we have server data, use server data
+    // 2. If cache is empty, merge with server data but don't replace existing cache data
     if (messages.length === 0) {
       messages = subscriptionData?.messages || queryData?.messages || [];
+      console.log("Messages from server data:", messages);
+    } else {
+      // If we have cache data, merge with any new server data without losing cache messages
+      const serverMessages = subscriptionData?.messages || queryData?.messages || [];
+      if (serverMessages.length > 0) {
+        console.log("Merging cache with server messages");
+        // Add any server messages that don't exist in cache
+        serverMessages.forEach(serverMsg => {
+          const existsInCache = messages.find(cacheMsg => cacheMsg.id === serverMsg.id);
+          if (!existsInCache) {
+            console.log("Adding new server message to cache:", serverMsg);
+            messages.push(serverMsg);
+          }
+        });
+      }
     }
 
-    // Try to load from localStorage if we still don't have messages
+    // 3. Try to load from localStorage if we still don't have messages
     if (messages.length === 0) {
       try {
         const stored = localStorage.getItem(`chat_messages_${chatId}`);
         if (stored) {
           messages = JSON.parse(stored);
+          console.log("Messages from localStorage:", messages);
         }
       } catch (error) {
         console.warn("Failed to load messages from localStorage:", error);
       }
     }
 
-    // Sort messages by creation time (includes temporary messages)
-    const sortedMessages = [...messages].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    );
+    // Only update if we have new messages or different message count
+    // This prevents unnecessary re-renders and state overwrites
+    if (messages.length !== displayMessages.length ||
+        JSON.stringify(messages.map(m => m.id)) !== JSON.stringify(displayMessages.map(m => m.id))) {
 
-    setDisplayMessages(sortedMessages);
+      // Sort messages by creation time
+      const sortedMessages = [...messages].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
 
-    // Store messages in localStorage for persistence
-    if (sortedMessages.length > 0) {
-      try {
-        localStorage.setItem(
-          `chat_messages_${chatId}`,
-          JSON.stringify(sortedMessages),
-        );
-      } catch (error) {
-        console.warn("Failed to store messages in localStorage:", error);
+      console.log("Updating displayMessages with:", sortedMessages);
+      setDisplayMessages(sortedMessages);
+
+      // Store messages in localStorage for persistence
+      if (sortedMessages.length > 0) {
+        try {
+          localStorage.setItem(
+            `chat_messages_${chatId}`,
+            JSON.stringify(sortedMessages),
+          );
+        } catch (error) {
+          console.warn("Failed to store messages in localStorage:", error);
+        }
       }
+    } else {
+      console.log("No message updates needed");
     }
-  }, [subscriptionData, queryData, chatId, client.cache]);
+  }, [subscriptionData, queryData, chatId, client.cache, displayMessages]);
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
