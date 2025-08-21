@@ -77,6 +77,26 @@ export function AuthForm() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {/* GitHub Repository Link */}
+          <div className="mb-6 text-center">
+            <Button
+              variant="outline"
+              size="sm"
+              asChild
+              className="w-full flex items-center gap-2 border-gray-200 hover:bg-gray-50"
+            >
+              <a
+                href="https://github.com/KUNAL3369/subspace-chatbot"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-gray-700 hover:text-gray-900"
+              >
+                <Github className="w-4 h-4" />
+                View Source Code on GitHub
+              </a>
+            </Button>
+          </div>
+
           <Tabs defaultValue="signin" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="signin">Sign In</TabsTrigger>
