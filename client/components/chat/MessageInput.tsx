@@ -369,7 +369,32 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       };
 
       // Add simulated response to cache
-      addMessageToCache(botResponseData);
+      const currentData = client.cache.readQuery({
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId }
+      });
+
+      client.cache.writeQuery({
+        query: GET_MESSAGES,
+        variables: { chat_id: chatId },
+        data: {
+          messages: [
+            ...(currentData?.messages || []),
+            botResponseData,
+          ],
+        },
+      });
+
+      // Update localStorage as well
+      try {
+        const allMessages = [...(currentData?.messages || []), botResponseData];
+        localStorage.setItem(
+          `chat_messages_${chatId}`,
+          JSON.stringify(allMessages),
+        );
+      } catch (error) {
+        console.warn("Failed to store messages in localStorage:", error);
+      }
     }, 1200);
   };
 
