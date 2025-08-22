@@ -239,10 +239,12 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     if (!message.trim() || !chatId || isSubmitting) return;
 
     const userMessage = message.trim();
-    setMessage("");
-    setIsSubmitting(true);
 
-    // STEP 1: IMMEDIATELY show user message in UI as PERMANENT
+    // IMMEDIATELY reset form and UI state (non-blocking)
+    setMessage("");
+    setIsSubmitting(false); // Reset immediately for responsive UI
+
+    // STEP 1: INSTANTLY show user message in UI as PERMANENT
     const userMessageData = {
       id: `user-${Date.now()}-${Math.random()}`,
       content: userMessage,
@@ -255,10 +257,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       isTemporary: false, // Keep user messages permanent
     };
 
-    // Add user message to cache immediately and keep it permanent
+    // Add user message to cache immediately (synchronous)
     addMessageToCache(userMessageData);
 
-    // STEP 2: IMMEDIATELY show a "thinking" indicator for bot response
+    // STEP 2: INSTANTLY show a "thinking" indicator for bot response
     const thinkingMessageData = {
       id: `thinking-${Date.now()}`,
       content: "...",
@@ -271,16 +273,17 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       isThinking: true, // Special flag to style differently
     };
 
-    // Add thinking indicator immediately and track it
+    // Add thinking indicator immediately (synchronous)
     addMessageToCache(thinkingMessageData);
     setPendingThinkingMessages(prev => new Set([...prev, thinkingMessageData.id]));
 
-    // STEP 3: Handle backend operations asynchronously (this doesn't block UI updates)
-    handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
-
-    // Reset form state immediately
-    setIsSubmitting(false);
+    // Call onMessageSent immediately for responsive UI
     onMessageSent?.();
+
+    // STEP 3: Handle backend operations completely asynchronously (fire-and-forget)
+    setImmediate(() => {
+      handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
+    });
   };
 
   const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
