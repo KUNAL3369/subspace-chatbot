@@ -195,27 +195,22 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
                    );
           });
 
-          // If we found new bot messages, merge them properly while preserving temporary messages
+          // If we found new bot messages, immediately update cache for instant display
           if (newBotMessages.length > 0) {
-            console.log("Found new bot messages from database:", newBotMessages);
-            
-            // Remove thinking indicators from current messages
-            const messagesWithoutThinking = currentMessages.filter((msg: any) => 
-              !pendingThinkingMessages.has(msg.id)
-            );
+            console.log("Found new bot messages - immediate update:", newBotMessages);
 
-            // Merge server messages with cache messages, preserving user messages
-            const mergedMessages = mergeMessagesPreservingUserMessages(
-              freshData.messages,
-              messagesWithoutThinking
-            );
-
-            // Update cache with merged messages
-            client.cache.writeQuery({
-              query: GET_MESSAGES,
-              variables: { chat_id: chatId },
-              data: { messages: mergedMessages },
+            // Immediately remove thinking indicators for fast response
+            pendingThinkingMessages.forEach(thinkingId => {
+              removeMessageFromCache(thinkingId);
             });
+
+            // Add each new bot message individually for immediate display
+            newBotMessages.forEach(botMessage => {
+              addMessageToCache(botMessage);
+            });
+
+            // Clear all pending thinking messages
+            setPendingThinkingMessages(new Set());
 
             // Update localStorage
             try {
