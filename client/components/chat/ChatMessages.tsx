@@ -195,18 +195,18 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           const newMessages = (cacheData as any).messages;
           console.log("Cache update detected, new messages:", newMessages);
 
-          // Only update if we have more messages or different messages
-          if (newMessages.length > displayMessages.length ||
-              JSON.stringify(newMessages.map(m => m.id)) !== JSON.stringify(displayMessages.map(m => m.id))) {
+          const sortedMessages = [...newMessages].sort(
+            (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          );
 
-            const sortedMessages = [...newMessages].sort(
-              (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-            );
-
+          // Only update if message IDs have changed
+          const newMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
+          if (newMessageIds !== prevMessageIds.current) {
             console.log("Updating displayMessages from cache watcher:", sortedMessages);
+            prevMessageIds.current = newMessageIds;
             setDisplayMessages(sortedMessages);
           } else {
-            console.log("Cache update ignored - no new messages");
+            console.log("Cache update ignored - same message IDs");
           }
         }
       } catch (error) {
@@ -223,7 +223,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     });
 
     return unsubscribe;
-  }, [chatId, client.cache, displayMessages]);
+  }, [chatId, client.cache]);
 
   const formatTime = (dateString: string) => {
     return new Date(dateString).toLocaleTimeString([], {
