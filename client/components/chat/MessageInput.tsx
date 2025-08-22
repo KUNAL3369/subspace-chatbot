@@ -281,9 +281,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     onMessageSent?.();
 
     // STEP 3: Handle backend operations completely asynchronously (fire-and-forget)
-    setImmediate(() => {
+    setTimeout(() => {
       handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
-    });
+    }, 0);
   };
 
   const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
