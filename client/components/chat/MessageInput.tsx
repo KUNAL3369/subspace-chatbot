@@ -185,14 +185,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           
           // Find new bot messages from server that we don't have in cache yet
           const newBotMessages = freshData.messages.filter((serverMsg: any) => {
-            return serverMsg.is_from_bot && 
+            return serverMsg.is_from_bot &&
                    !serverMsg.isThinking &&
-                   !currentMessages.find((cacheMsg: any) => 
-                     cacheMsg.id === serverMsg.id ||
-                     (cacheMsg.content === serverMsg.content && 
-                      cacheMsg.sender_type === serverMsg.sender_type &&
-                      Math.abs(new Date(cacheMsg.created_at).getTime() - new Date(serverMsg.created_at).getTime()) < 5000)
-                   );
+                   !currentMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id);
           });
 
           // If we found new bot messages, immediately update cache for instant display
