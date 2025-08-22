@@ -143,17 +143,16 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       }
     }
 
-    // Only update if we have new messages or different message count
-    // This prevents unnecessary re-renders and state overwrites
-    if (messages.length !== displayMessages.length ||
-        JSON.stringify(messages.map(m => m.id)) !== JSON.stringify(displayMessages.map(m => m.id))) {
+    // Sort messages by creation time
+    const sortedMessages = [...messages].sort(
+      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+    );
 
-      // Sort messages by creation time
-      const sortedMessages = [...messages].sort(
-        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-      );
-
+    // Only update if message IDs have changed (prevents infinite loops)
+    const currentMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
+    if (currentMessageIds !== prevMessageIds.current) {
       console.log("Updating displayMessages with:", sortedMessages);
+      prevMessageIds.current = currentMessageIds;
       setDisplayMessages(sortedMessages);
 
       // Store messages in localStorage for persistence
@@ -168,9 +167,9 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         }
       }
     } else {
-      console.log("No message updates needed");
+      console.log("No message updates needed - same message IDs");
     }
-  }, [subscriptionData, queryData, chatId, client.cache, displayMessages]);
+  }, [subscriptionData, queryData, chatId, client.cache]);
 
   // Auto-scroll to bottom when new messages arrive
   const scrollToBottom = () => {
