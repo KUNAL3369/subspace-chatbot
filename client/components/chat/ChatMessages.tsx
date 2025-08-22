@@ -183,7 +183,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
         if ((cacheData as any)?.messages) {
           const newMessages = (cacheData as any).messages;
-          console.log("Cache update detected, new messages:", newMessages);
 
           const sortedMessages = [...newMessages].sort(
             (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
@@ -192,15 +191,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           // Only update if message IDs have changed
           const newMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
           if (newMessageIds !== prevMessageIds.current) {
-            console.log("Updating displayMessages from cache watcher:", sortedMessages);
             prevMessageIds.current = newMessageIds;
             setDisplayMessages(sortedMessages);
-          } else {
-            console.log("Cache update ignored - same message IDs");
           }
         }
       } catch (error) {
-        console.log("Cache read error in watcher, ignoring:", error);
+        // Cache read error, ignore
       }
     };
 
