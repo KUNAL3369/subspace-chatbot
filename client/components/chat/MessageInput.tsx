@@ -140,9 +140,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   };
 
   const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
-    console.log("Merging messages - server:", serverMessages);
-    console.log("Merging messages - cache:", cacheMessages);
-
     // Start with cache messages (which include user messages and thinking indicators)
     // NEVER remove user messages from cache
     const mergedMessages = [...cacheMessages];
@@ -155,10 +152,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       );
 
       if (!existsInCache) {
-        console.log("Adding new server message:", serverMsg);
         mergedMessages.push(serverMsg);
-      } else {
-        console.log("Server message already exists in cache:", serverMsg.id);
       }
     });
 
@@ -167,7 +161,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
-    console.log("Final merged messages:", sortedMessages);
     return sortedMessages;
   };
 
