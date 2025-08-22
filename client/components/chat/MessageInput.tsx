@@ -197,7 +197,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
           // If we found new bot messages, immediately update cache for instant display
           if (newBotMessages.length > 0) {
-            console.log("Found new bot messages - immediate update:", newBotMessages);
+            console.log("Polling detected new bot messages - instant update:", newBotMessages);
 
             // Immediately remove thinking indicators for fast response
             pendingThinkingMessages.forEach(thinkingId => {
@@ -210,19 +210,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
             });
 
             // Clear all pending thinking messages
-            setPendingThinkingMessages(new Set());
-
-            // Update localStorage
-            try {
-              localStorage.setItem(
-                `chat_messages_${chatId}`,
-                JSON.stringify(mergedMessages),
-              );
-            } catch (error) {
-              console.warn("Failed to store messages in localStorage:", error);
-            }
-
-            // Clear pending thinking messages
             setPendingThinkingMessages(new Set());
           }
         }
