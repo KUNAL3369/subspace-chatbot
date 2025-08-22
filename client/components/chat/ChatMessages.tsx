@@ -189,6 +189,29 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     scrollToBottom();
   }, [displayMessages]);
 
+  // Dedicated effect for immediate bot response handling from subscription
+  useEffect(() => {
+    if (!chatId || !subscriptionData?.messages) return;
+
+    // Check if we received new bot messages in subscription that aren't in current display
+    const currentIds = new Set(displayMessages.map(m => m.id));
+    const newBotMessages = subscriptionData.messages.filter(msg =>
+      msg.is_from_bot && !currentIds.has(msg.id)
+    );
+
+    if (newBotMessages.length > 0) {
+      console.log("Immediate bot message update from subscription:", newBotMessages);
+
+      // Trigger immediate update by clearing the previous message IDs cache
+      prevMessageIds.current = '';
+
+      // Force immediate scroll to new messages
+      setTimeout(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+      }, 50);
+    }
+  }, [subscriptionData, chatId, displayMessages]);
+
   // Listen for cache updates to immediately reflect new messages (especially bot responses)
   useEffect(() => {
     if (!chatId) return;
