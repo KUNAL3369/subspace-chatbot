@@ -114,13 +114,11 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       // If we have cache data, merge with any new server data without losing cache messages
       const serverMessages = subscriptionData?.messages || queryData?.messages || [];
       if (serverMessages.length > 0) {
-        // Add any server messages that don't exist in cache
-        serverMessages.forEach(serverMsg => {
-          const existsInCache = messages.find(cacheMsg => cacheMsg.id === serverMsg.id);
-          if (!existsInCache) {
-            messages.push(serverMsg);
-          }
-        });
+        // Create new array with existing messages plus new server messages
+        const newServerMessages = serverMessages.filter(serverMsg =>
+          !messages.find(cacheMsg => cacheMsg.id === serverMsg.id)
+        );
+        messages = [...messages, ...newServerMessages];
       }
     }
 
