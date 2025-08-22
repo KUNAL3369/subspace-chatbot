@@ -83,6 +83,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
   // Get current messages from Apollo cache (includes optimistic updates and temporary messages)
   const [displayMessages, setDisplayMessages] = useState<Message[]>([]);
+  const prevMessageIds = useRef<string>('');
 
   useEffect(() => {
     if (!chatId) {
