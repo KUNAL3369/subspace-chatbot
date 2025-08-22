@@ -161,13 +161,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     return sortedMessages;
   };
 
-  // Polling function to check for new bot messages and remove thinking indicators
+  // Enhanced polling function with timeout - complements subscription for optimal delivery
   useEffect(() => {
     if (pendingThinkingMessages.size === 0 || !chatId) return;
 
+    let pollCount = 0;
+    const maxPolls = 60; // Maximum 30 seconds of polling (60 * 500ms)
+
     const pollInterval = setInterval(async () => {
+      pollCount++;
+
       try {
-        // Get fresh data from server to see if bot reply appeared
+        // Get fresh data from server to detect bot replies
         const { data: freshData } = await client.query({
           query: GET_MESSAGES,
           variables: { chat_id: chatId },
@@ -175,43 +180,57 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         });
 
         if (freshData?.messages) {
-          // Get current cache data (includes temporary user messages and thinking indicators)
+          // Get current cache data
           const currentData = client.cache.readQuery({
             query: GET_MESSAGES,
             variables: { chat_id: chatId },
           }) as any;
 
           const currentMessages = currentData?.messages || [];
-          
-          // Find new bot messages from server that we don't have in cache yet
+
+          // Find new bot messages that aren't in cache yet
           const newBotMessages = freshData.messages.filter((serverMsg: any) => {
             return serverMsg.is_from_bot &&
                    !serverMsg.isThinking &&
                    !currentMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id);
           });
 
-          // If we found new bot messages, immediately update cache for instant display
+          // If new bot messages found, update immediately and stop polling
           if (newBotMessages.length > 0) {
             console.log("Polling detected new bot messages - instant update:", newBotMessages);
 
-            // Immediately remove thinking indicators for fast response
+            // Remove thinking indicators immediately
             pendingThinkingMessages.forEach(thinkingId => {
               removeMessageFromCache(thinkingId);
             });
 
-            // Add each new bot message individually for immediate display
+            // Add new bot messages for instant display
             newBotMessages.forEach(botMessage => {
               addMessageToCache(botMessage);
             });
 
-            // Clear all pending thinking messages
+            // Clear pending thinking indicators and stop polling
             setPendingThinkingMessages(new Set());
+            clearInterval(pollInterval);
+            return;
           }
         }
+
+        // Stop polling after maximum attempts or if no pending messages
+        if (pollCount >= maxPolls || pendingThinkingMessages.size === 0) {
+          console.log("Polling timeout or completed - cleaning up thinking indicators");
+          pendingThinkingMessages.forEach(thinkingId => {
+            removeMessageFromCache(thinkingId);
+          });
+          setPendingThinkingMessages(new Set());
+          clearInterval(pollInterval);
+        }
+
       } catch (error) {
-        console.warn("Error polling for bot messages:", error);
+        console.warn("Error in bot message polling:", error);
+        // Continue polling on error, but respect max attempts
       }
-    }, 500); // Poll every 500ms for faster response detection
+    }, 500); // Poll every 500ms for immediate response
 
     return () => clearInterval(pollInterval);
   }, [pendingThinkingMessages, chatId, client]);
