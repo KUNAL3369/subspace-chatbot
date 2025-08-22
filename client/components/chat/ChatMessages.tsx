@@ -103,9 +103,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         variables: { chat_id: chatId },
       });
       messages = (cacheData as any)?.messages || [];
-      console.log("Messages from cache:", messages);
     } catch (cacheError) {
-      console.log("Cache read failed, falling back to server data");
+      // Cache read failed, fall back to server data
     }
 
     // 2. If cache is empty, merge with server data but don't replace existing cache data
