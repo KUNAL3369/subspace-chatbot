@@ -158,8 +158,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           console.warn("Failed to store messages in localStorage:", error);
         }
       }
-    } else {
-      console.log("No message updates needed - same message IDs");
     }
   }, [subscriptionData, queryData, chatId, client.cache]);
 
