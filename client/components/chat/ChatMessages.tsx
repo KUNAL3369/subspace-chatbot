@@ -92,45 +92,58 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       return;
     }
 
-
-    // Priority order: Cache > Subscription > Query > LocalStorage
+    // Priority: Subscription (real-time) > Cache > Query > LocalStorage
     let messages: Message[] = [];
 
-    // 1. Try to get messages from cache first (highest priority)
-    try {
-      const cacheData = client.cache.readQuery({
-        query: GET_MESSAGES,
-        variables: { chat_id: chatId },
-      });
-      messages = (cacheData as any)?.messages || [];
-    } catch (cacheError) {
-      // Cache read failed, fall back to server data
-    }
+    // 1. PRIORITIZE subscription data for real-time updates
+    if (subscriptionData?.messages && subscriptionData.messages.length > 0) {
+      messages = subscriptionData.messages;
 
-    // 2. If cache is empty, merge with server data but don't replace existing cache data
-    if (messages.length === 0) {
-      messages = subscriptionData?.messages || queryData?.messages || [];
-    } else {
-      // If we have cache data, merge with any new server data without losing cache messages
-      const serverMessages = subscriptionData?.messages || queryData?.messages || [];
-      if (serverMessages.length > 0) {
-        // Create new array with existing messages plus new server messages
-        const newServerMessages = serverMessages.filter(serverMsg =>
-          !messages.find(cacheMsg => cacheMsg.id === serverMsg.id)
+      // Merge with cache data to include user messages and thinking indicators
+      try {
+        const cacheData = client.cache.readQuery({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+        });
+        const cacheMessages = (cacheData as any)?.messages || [];
+
+        // Add cache messages that don't exist in subscription (user messages, thinking indicators)
+        const cacheOnlyMessages = cacheMessages.filter(cacheMsg =>
+          !subscriptionData.messages.find(subMsg => subMsg.id === cacheMsg.id)
         );
-        messages = [...messages, ...newServerMessages];
+
+        messages = [...messages, ...cacheOnlyMessages];
+      } catch (cacheError) {
+        // Cache read failed, use subscription data only
       }
     }
-
-    // 3. Try to load from localStorage if we still don't have messages
-    if (messages.length === 0) {
+    // 2. Fall back to cache if no subscription data
+    else {
       try {
-        const stored = localStorage.getItem(`chat_messages_${chatId}`);
-        if (stored) {
-          messages = JSON.parse(stored);
+        const cacheData = client.cache.readQuery({
+          query: GET_MESSAGES,
+          variables: { chat_id: chatId },
+        });
+        messages = (cacheData as any)?.messages || [];
+      } catch (cacheError) {
+        // Cache read failed, fall back to query data
+      }
+
+      // 3. Fall back to query data if no cache
+      if (messages.length === 0) {
+        messages = queryData?.messages || [];
+      }
+
+      // 4. Fall back to localStorage if no server data
+      if (messages.length === 0) {
+        try {
+          const stored = localStorage.getItem(`chat_messages_${chatId}`);
+          if (stored) {
+            messages = JSON.parse(stored);
+          }
+        } catch (error) {
+          console.warn("Failed to load messages from localStorage:", error);
         }
-      } catch (error) {
-        console.warn("Failed to load messages from localStorage:", error);
       }
     }
 
