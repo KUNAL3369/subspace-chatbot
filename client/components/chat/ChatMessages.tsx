@@ -130,7 +130,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         const stored = localStorage.getItem(`chat_messages_${chatId}`);
         if (stored) {
           messages = JSON.parse(stored);
-          console.log("Messages from localStorage:", messages);
         }
       } catch (error) {
         console.warn("Failed to load messages from localStorage:", error);
