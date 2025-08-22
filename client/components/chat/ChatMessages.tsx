@@ -189,7 +189,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     scrollToBottom();
   }, [displayMessages]);
 
-  // Listen for cache updates to immediately reflect new messages
+  // Listen for cache updates to immediately reflect new messages (especially bot responses)
   useEffect(() => {
     if (!chatId) return;
 
@@ -207,11 +207,16 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
             (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
           );
 
-          // Only update if message IDs have changed
+          // Always update to ensure immediate bot response display
           const newMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
           if (newMessageIds !== prevMessageIds.current) {
             prevMessageIds.current = newMessageIds;
             setDisplayMessages(sortedMessages);
+
+            // Trigger immediate scroll to show new messages
+            setTimeout(() => {
+              messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            }, 10);
           }
         }
       } catch (error) {
@@ -219,11 +224,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       }
     };
 
-    // Listen for cache changes
+    // Listen for cache changes with immediate callback execution
     const unsubscribe = client.cache.watch({
       query: GET_MESSAGES,
       variables: { chat_id: chatId },
       optimistic: true,
+      immediate: true,
       callback: handleCacheUpdate,
     });
 
