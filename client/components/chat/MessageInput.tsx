@@ -287,65 +287,74 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   };
 
   const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
-    try {
-      if (hasNetworkIssues) {
-        await simulateOfflineResponse(userMessage, thinkingMsgId);
-        return;
-      }
-
-      // Try to send message to backend
+    // Use setTimeout to ensure this runs completely asynchronously
+    setTimeout(async () => {
       try {
-        console.log("Sending message to backend...");
-        const response = await sendMessage({
-          variables: {
-            chat_id: chatId,
-            message: userMessage,
-          },
-        });
-
-        console.log("Backend response received:", response);
-
-        // The polling mechanism will detect when the bot reply appears in the database
-        // and will automatically remove the thinking indicator and add the real bot message
-        // User messages are kept permanent in the UI
-
-        console.log("Message sent successfully. Waiting for bot reply to appear in database via subscription/polling...");
-
-      } catch (actionError) {
-        console.warn("sendMessage action failed:", actionError);
-
-        // Remove this thinking indicator from pending list since sendMessage failed
-        setPendingThinkingMessages(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(thinkingMsgId);
-          return newSet;
-        });
-
-        if (
-          actionError.message?.includes("Failed to fetch") ||
-          actionError.networkError?.message?.includes("Failed to fetch")
-        ) {
-          console.log("Network issues detected, switching to offline mode");
-          localStorage.setItem("networkIssuesDetected", "true");
-          setHasNetworkIssues(true);
+        if (hasNetworkIssues) {
           await simulateOfflineResponse(userMessage, thinkingMsgId);
-        } else {
-          // Try fallback insertion
-          await handleFallbackInsertion(userMessage, thinkingMsgId);
+          return;
         }
+
+        // Try to send message to backend (non-blocking)
+        try {
+          console.log("Sending message to backend asynchronously...");
+          const response = await sendMessage({
+            variables: {
+              chat_id: chatId,
+              message: userMessage,
+            },
+          });
+
+          console.log("Backend response received:", response);
+
+          // The subscription and polling mechanisms will detect when the bot reply appears
+          // and will automatically remove the thinking indicator and add the real bot message
+          // This all happens independently of this function
+
+          console.log("Message sent successfully. Real-time updates will handle bot reply display.");
+
+        } catch (actionError) {
+          console.warn("sendMessage action failed:", actionError);
+
+          // Gracefully handle errors without blocking UI
+          setTimeout(() => {
+            setPendingThinkingMessages(prev => {
+              const newSet = new Set(prev);
+              newSet.delete(thinkingMsgId);
+              return newSet;
+            });
+          }, 0);
+
+          if (
+            actionError.message?.includes("Failed to fetch") ||
+            actionError.networkError?.message?.includes("Failed to fetch")
+          ) {
+            console.log("Network issues detected, switching to offline mode");
+            localStorage.setItem("networkIssuesDetected", "true");
+            setHasNetworkIssues(true);
+            await simulateOfflineResponse(userMessage, thinkingMsgId);
+          } else {
+            // Try fallback insertion asynchronously
+            setTimeout(() => {
+              handleFallbackInsertion(userMessage, thinkingMsgId);
+            }, 0);
+          }
+        }
+      } catch (error) {
+        console.error("Unexpected error in backend operations:", error);
+
+        // Handle error gracefully without affecting UI
+        setTimeout(() => {
+          setPendingThinkingMessages(prev => {
+            const newSet = new Set(prev);
+            newSet.delete(thinkingMsgId);
+            return newSet;
+          });
+
+          simulateOfflineResponse(userMessage, thinkingMsgId, true);
+        }, 0);
       }
-    } catch (error) {
-      console.error("Unexpected error in backend operations:", error);
-
-      // Remove this thinking indicator from pending list
-      setPendingThinkingMessages(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(thinkingMsgId);
-        return newSet;
-      });
-
-      await simulateOfflineResponse(userMessage, thinkingMsgId, true);
-    }
+    }, 0); // Execute on next tick to ensure complete async behavior
   };
 
   const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string) => {
