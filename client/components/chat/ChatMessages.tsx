@@ -144,7 +144,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     // Only update if message IDs have changed (prevents infinite loops)
     const currentMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
     if (currentMessageIds !== prevMessageIds.current) {
-      console.log("Updating displayMessages with:", sortedMessages);
       prevMessageIds.current = currentMessageIds;
       setDisplayMessages(sortedMessages);
 
