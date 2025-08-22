@@ -234,7 +234,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       } catch (error) {
         console.warn("Error polling for bot messages:", error);
       }
-    }, 2000); // Poll every 2 seconds
+    }, 500); // Poll every 500ms for faster response detection
 
     return () => clearInterval(pollInterval);
   }, [pendingThinkingMessages, chatId, client]);
