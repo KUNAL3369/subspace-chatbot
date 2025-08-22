@@ -88,7 +88,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         }
 
         // Always append, never replace
-        const updatedMessages = [...(data.messages || []), messageData].sort(
+        const combinedMessages = [...(data.messages || []), messageData];
+        const updatedMessages = [...combinedMessages].sort(
           (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
 
