@@ -142,22 +142,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
     // Start with cache messages (which include user messages and thinking indicators)
     // NEVER remove user messages from cache
-    const mergedMessages = [...cacheMessages];
+    const existingMessages = [...cacheMessages];
 
-    // Add any new server messages that aren't already in the cache
-    serverMessages.forEach((serverMsg: any) => {
-      // Only check for exact ID matches for server messages to avoid removing user messages
-      const existsInCache = mergedMessages.find((cacheMsg: any) =>
-        cacheMsg.id === serverMsg.id
-      );
+    // Filter new server messages that don't exist in cache
+    const newServerMessages = serverMessages.filter((serverMsg: any) =>
+      !existingMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id)
+    );
 
-      if (!existsInCache) {
-        mergedMessages.push(serverMsg);
-      }
-    });
+    // Create new merged array without mutations
+    const mergedMessages = [...existingMessages, ...newServerMessages];
 
-    // Sort in chronological order and return
-    const sortedMessages = mergedMessages.sort(
+    // Sort in chronological order and return (create new array, don't mutate)
+    const sortedMessages = [...mergedMessages].sort(
       (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
     );
 
