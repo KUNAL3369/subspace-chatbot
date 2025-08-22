@@ -35,7 +35,9 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
   const [hasNetworkIssues, setHasNetworkIssues] = useState(
     localStorage.getItem("networkIssuesDetected") === "true",
   );
-  const [pendingThinkingMessages, setPendingThinkingMessages] = useState<Set<string>>(new Set());
+  const [pendingThinkingMessages, setPendingThinkingMessages] = useState<
+    Set<string>
+  >(new Set());
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const user = useUserData();
 
@@ -66,8 +68,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         }
 
         // Strict duplicate check - don't add if exact same message exists
-        const exactDuplicate = data.messages.find((msg: any) =>
-          msg.id === messageData.id
+        const exactDuplicate = data.messages.find(
+          (msg: any) => msg.id === messageData.id,
         );
 
         if (exactDuplicate) {
@@ -76,10 +78,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         // For user messages, check for similar content to prevent near-duplicates
         if (!messageData.is_from_bot) {
-          const similarUserMessage = data.messages.find((msg: any) =>
-            !msg.is_from_bot &&
-            msg.content === messageData.content &&
-            Math.abs(new Date(msg.created_at).getTime() - new Date(messageData.created_at).getTime()) < 5000
+          const similarUserMessage = data.messages.find(
+            (msg: any) =>
+              !msg.is_from_bot &&
+              msg.content === messageData.content &&
+              Math.abs(
+                new Date(msg.created_at).getTime() -
+                  new Date(messageData.created_at).getTime(),
+              ) < 5000,
           );
 
           if (similarUserMessage) {
@@ -90,7 +96,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         // Always append, never replace
         const combinedMessages = [...(data.messages || []), messageData];
         const updatedMessages = [...combinedMessages].sort(
-          (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          (a: any, b: any) =>
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
         );
 
         // Store in localStorage for persistence
@@ -119,9 +126,11 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
       },
       (data) => {
         if (!data) return data;
-        
-        const filteredMessages = data.messages.filter((msg: any) => msg.id !== messageId);
-        
+
+        const filteredMessages = data.messages.filter(
+          (msg: any) => msg.id !== messageId,
+        );
+
         // Store in localStorage for persistence
         try {
           localStorage.setItem(
@@ -140,14 +149,18 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     );
   };
 
-  const mergeMessagesPreservingUserMessages = (serverMessages: any[], cacheMessages: any[]) => {
+  const mergeMessagesPreservingUserMessages = (
+    serverMessages: any[],
+    cacheMessages: any[],
+  ) => {
     // Start with cache messages (which include user messages and thinking indicators)
     // NEVER remove user messages from cache
     const existingMessages = [...cacheMessages];
 
     // Filter new server messages that don't exist in cache
-    const newServerMessages = serverMessages.filter((serverMsg: any) =>
-      !existingMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id)
+    const newServerMessages = serverMessages.filter(
+      (serverMsg: any) =>
+        !existingMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id),
     );
 
     // Create new merged array without mutations
@@ -155,7 +168,8 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
     // Sort in chronological order and return (create new array, don't mutate)
     const sortedMessages = [...mergedMessages].sort(
-      (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      (a: any, b: any) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     );
 
     return sortedMessages;
@@ -190,22 +204,29 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
           // Find new bot messages that aren't in cache yet
           const newBotMessages = freshData.messages.filter((serverMsg: any) => {
-            return serverMsg.is_from_bot &&
-                   !serverMsg.isThinking &&
-                   !currentMessages.find((cacheMsg: any) => cacheMsg.id === serverMsg.id);
+            return (
+              serverMsg.is_from_bot &&
+              !serverMsg.isThinking &&
+              !currentMessages.find(
+                (cacheMsg: any) => cacheMsg.id === serverMsg.id,
+              )
+            );
           });
 
           // If new bot messages found, update immediately and stop polling
           if (newBotMessages.length > 0) {
-            console.log("Polling detected new bot messages - instant update:", newBotMessages);
+            console.log(
+              "Polling detected new bot messages - instant update:",
+              newBotMessages,
+            );
 
             // Remove thinking indicators immediately
-            pendingThinkingMessages.forEach(thinkingId => {
+            pendingThinkingMessages.forEach((thinkingId) => {
               removeMessageFromCache(thinkingId);
             });
 
             // Add new bot messages for instant display
-            newBotMessages.forEach(botMessage => {
+            newBotMessages.forEach((botMessage) => {
               addMessageToCache(botMessage);
             });
 
@@ -218,14 +239,15 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         // Stop polling after maximum attempts or if no pending messages
         if (pollCount >= maxPolls || pendingThinkingMessages.size === 0) {
-          console.log("Polling timeout or completed - cleaning up thinking indicators");
-          pendingThinkingMessages.forEach(thinkingId => {
+          console.log(
+            "Polling timeout or completed - cleaning up thinking indicators",
+          );
+          pendingThinkingMessages.forEach((thinkingId) => {
             removeMessageFromCache(thinkingId);
           });
           setPendingThinkingMessages(new Set());
           clearInterval(pollInterval);
         }
-
       } catch (error) {
         console.warn("Error in bot message polling:", error);
         // Continue polling on error, but respect max attempts
@@ -276,18 +298,28 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
     // Add thinking indicator immediately (synchronous)
     addMessageToCache(thinkingMessageData);
-    setPendingThinkingMessages(prev => new Set([...prev, thinkingMessageData.id]));
+    setPendingThinkingMessages(
+      (prev) => new Set([...prev, thinkingMessageData.id]),
+    );
 
     // Call onMessageSent immediately for responsive UI
     onMessageSent?.();
 
     // STEP 3: Handle backend operations completely asynchronously (fire-and-forget)
     setTimeout(() => {
-      handleBackendOperations(userMessage, userMessageData.id, thinkingMessageData.id);
+      handleBackendOperations(
+        userMessage,
+        userMessageData.id,
+        thinkingMessageData.id,
+      );
     }, 0);
   };
 
-  const handleBackendOperations = async (userMessage: string, userMsgId: string, thinkingMsgId: string) => {
+  const handleBackendOperations = async (
+    userMessage: string,
+    userMsgId: string,
+    thinkingMsgId: string,
+  ) => {
     // Use setTimeout to ensure this runs completely asynchronously
     setTimeout(async () => {
       try {
@@ -312,14 +344,15 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           // and will automatically remove the thinking indicator and add the real bot message
           // This all happens independently of this function
 
-          console.log("Message sent successfully. Real-time updates will handle bot reply display.");
-
+          console.log(
+            "Message sent successfully. Real-time updates will handle bot reply display.",
+          );
         } catch (actionError) {
           console.warn("sendMessage action failed:", actionError);
 
           // Gracefully handle errors without blocking UI
           setTimeout(() => {
-            setPendingThinkingMessages(prev => {
+            setPendingThinkingMessages((prev) => {
               const newSet = new Set(prev);
               newSet.delete(thinkingMsgId);
               return newSet;
@@ -346,7 +379,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
         // Handle error gracefully without affecting UI
         setTimeout(() => {
-          setPendingThinkingMessages(prev => {
+          setPendingThinkingMessages((prev) => {
             const newSet = new Set(prev);
             newSet.delete(thinkingMsgId);
             return newSet;
@@ -358,7 +391,10 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }, 0); // Execute on next tick to ensure complete async behavior
   };
 
-  const handleFallbackInsertion = async (userMessage: string, thinkingMsgId: string) => {
+  const handleFallbackInsertion = async (
+    userMessage: string,
+    thinkingMsgId: string,
+  ) => {
     try {
       // Insert user message to database directly (but keep the UI version as well)
       await insertMessageFallback({
@@ -390,7 +426,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
 
           // Remove thinking indicator and add real response
           removeMessageFromCache(thinkingMsgId);
-          setPendingThinkingMessages(prev => {
+          setPendingThinkingMessages((prev) => {
             const newSet = new Set(prev);
             newSet.delete(thinkingMsgId);
             return newSet;
@@ -399,13 +435,14 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           if (botResponse.data?.insert_messages_one) {
             addMessageToCache(botResponse.data.insert_messages_one);
           }
-
         } catch (fallbackError) {
-          console.error("Fallback bot response insertion failed:", fallbackError);
+          console.error(
+            "Fallback bot response insertion failed:",
+            fallbackError,
+          );
           await simulateOfflineResponse(userMessage, thinkingMsgId, true);
         }
       }, 800);
-
     } catch (fallbackError) {
       console.error("Fallback user message insertion failed:", fallbackError);
       localStorage.setItem("networkIssuesDetected", "true");
@@ -414,9 +451,13 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
     }
   };
 
-  const simulateOfflineResponse = async (userMessage: string, thinkingMsgId: string, isError = false) => {
+  const simulateOfflineResponse = async (
+    userMessage: string,
+    thinkingMsgId: string,
+    isError = false,
+  ) => {
     // Remove this thinking indicator from pending list
-    setPendingThinkingMessages(prev => {
+    setPendingThinkingMessages((prev) => {
       const newSet = new Set(prev);
       newSet.delete(thinkingMsgId);
       return newSet;
@@ -430,7 +471,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         alert(
           isError
             ? "🔌 Connection Error\n\nThe chat is working in offline mode due to connection issues. Messages are visible but won't be saved to the database."
-            : "🔌 Offline Mode Active\n\nYour chat is working in offline mode. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your connection is restored."
+            : "🔌 Offline Mode Active\n\nYour chat is working in offline mode. Messages are visible in the UI but won't be saved to the database.\n\nRefresh the page once your connection is restored.",
         );
       }, 500);
       localStorage.setItem("offlineModeNoticeShown", "true");

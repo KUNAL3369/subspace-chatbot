@@ -72,7 +72,10 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       onData: ({ data }) => {
         // Immediately trigger re-render when new data arrives
         if (data?.data?.messages) {
-          console.log("Real-time subscription received new messages:", data.data.messages);
+          console.log(
+            "Real-time subscription received new messages:",
+            data.data.messages,
+          );
         }
       },
       onError: (error) => {
@@ -91,12 +94,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
   // Get current messages from Apollo cache (includes optimistic updates and temporary messages)
   const [displayMessages, setDisplayMessages] = useState<Message[]>([]);
-  const prevMessageIds = useRef<string>('');
+  const prevMessageIds = useRef<string>("");
 
   useEffect(() => {
     if (!chatId) {
       setDisplayMessages([]);
-      prevMessageIds.current = '';
+      prevMessageIds.current = "";
       return;
     }
 
@@ -116,8 +119,11 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
         const cacheMessages = (cacheData as any)?.messages || [];
 
         // Add cache messages that don't exist in subscription (user messages, thinking indicators)
-        const cacheOnlyMessages = cacheMessages.filter(cacheMsg =>
-          !subscriptionData.messages.find(subMsg => subMsg.id === cacheMsg.id)
+        const cacheOnlyMessages = cacheMessages.filter(
+          (cacheMsg) =>
+            !subscriptionData.messages.find(
+              (subMsg) => subMsg.id === cacheMsg.id,
+            ),
         );
 
         messages = [...messages, ...cacheOnlyMessages];
@@ -157,11 +163,12 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
 
     // Sort messages by creation time
     const sortedMessages = [...messages].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      (a, b) =>
+        new Date(a.created_at).getTime() - new Date(b.created_at).getTime(),
     );
 
     // Only update if message IDs have changed (prevents infinite loops)
-    const currentMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
+    const currentMessageIds = JSON.stringify(sortedMessages.map((m) => m.id));
     if (currentMessageIds !== prevMessageIds.current) {
       prevMessageIds.current = currentMessageIds;
       setDisplayMessages(sortedMessages);
@@ -194,16 +201,19 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     if (!chatId || !subscriptionData?.messages) return;
 
     // Check if we received new bot messages in subscription that aren't in current display
-    const currentIds = new Set(displayMessages.map(m => m.id));
-    const newBotMessages = subscriptionData.messages.filter(msg =>
-      msg.is_from_bot && !currentIds.has(msg.id)
+    const currentIds = new Set(displayMessages.map((m) => m.id));
+    const newBotMessages = subscriptionData.messages.filter(
+      (msg) => msg.is_from_bot && !currentIds.has(msg.id),
     );
 
     if (newBotMessages.length > 0) {
-      console.log("Immediate bot message update from subscription:", newBotMessages);
+      console.log(
+        "Immediate bot message update from subscription:",
+        newBotMessages,
+      );
 
       // Trigger immediate update by clearing the previous message IDs cache
-      prevMessageIds.current = '';
+      prevMessageIds.current = "";
 
       // Force immediate scroll to new messages
       setTimeout(() => {
@@ -227,11 +237,13 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
           const newMessages = (cacheData as any).messages;
 
           const sortedMessages = [...newMessages].sort(
-            (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+            (a, b) =>
+              new Date(a.created_at).getTime() -
+              new Date(b.created_at).getTime(),
           );
 
           // Always update to ensure immediate bot response display
-          const newMessageIds = JSON.stringify(sortedMessages.map(m => m.id));
+          const newMessageIds = JSON.stringify(sortedMessages.map((m) => m.id));
           if (newMessageIds !== prevMessageIds.current) {
             prevMessageIds.current = newMessageIds;
             setDisplayMessages(sortedMessages);
@@ -329,7 +341,8 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                 const isBot = message.is_from_bot;
                 const isThinking = message.isThinking;
                 const showAvatar =
-                  index === 0 || displayMessages[index - 1]?.is_from_bot !== isBot;
+                  index === 0 ||
+                  displayMessages[index - 1]?.is_from_bot !== isBot;
 
                 return (
                   <div
@@ -380,11 +393,22 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
                         {isThinking ? (
                           <div className="flex items-center gap-2">
                             <div className="flex gap-1">
-                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "0ms" }}></div>
-                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "150ms" }}></div>
-                              <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: "300ms" }}></div>
+                              <div
+                                className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+                                style={{ animationDelay: "0ms" }}
+                              ></div>
+                              <div
+                                className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+                                style={{ animationDelay: "150ms" }}
+                              ></div>
+                              <div
+                                className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"
+                                style={{ animationDelay: "300ms" }}
+                              ></div>
                             </div>
-                            <span className="text-gray-500 text-xs sm:text-sm">Thinking...</span>
+                            <span className="text-gray-500 text-xs sm:text-sm">
+                              Thinking...
+                            </span>
                           </div>
                         ) : (
                           <p className="text-sm sm:text-[15px] leading-relaxed whitespace-pre-wrap break-words">
