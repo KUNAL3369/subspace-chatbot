@@ -61,12 +61,20 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     },
   });
 
-  // Real-time subscription for live updates
+  // Real-time subscription for live updates - optimized for immediate bot response delivery
   const { data: subscriptionData, error: subscriptionError } = useSubscription(
     SUBSCRIBE_TO_MESSAGES,
     {
       variables: { chat_id: chatId },
       skip: !chatId || hasNetworkIssues,
+      fetchPolicy: "cache-and-network",
+      errorPolicy: "all",
+      onData: ({ data }) => {
+        // Immediately trigger re-render when new data arrives
+        if (data?.data?.messages) {
+          console.log("Real-time subscription received new messages:", data.data.messages);
+        }
+      },
       onError: (error) => {
         console.warn("Subscription error in ChatMessages:", error);
         if (
