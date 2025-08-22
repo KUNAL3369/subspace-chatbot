@@ -92,9 +92,6 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
       return;
     }
 
-    console.log("ChatMessages useEffect triggered for chatId:", chatId);
-    console.log("subscriptionData:", subscriptionData);
-    console.log("queryData:", queryData);
 
     // Priority order: Cache > Subscription > Query > LocalStorage
     let messages: Message[] = [];
