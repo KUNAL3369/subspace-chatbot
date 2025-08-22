@@ -110,17 +110,14 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
     // 2. If cache is empty, merge with server data but don't replace existing cache data
     if (messages.length === 0) {
       messages = subscriptionData?.messages || queryData?.messages || [];
-      console.log("Messages from server data:", messages);
     } else {
       // If we have cache data, merge with any new server data without losing cache messages
       const serverMessages = subscriptionData?.messages || queryData?.messages || [];
       if (serverMessages.length > 0) {
-        console.log("Merging cache with server messages");
         // Add any server messages that don't exist in cache
         serverMessages.forEach(serverMsg => {
           const existsInCache = messages.find(cacheMsg => cacheMsg.id === serverMsg.id);
           if (!existsInCache) {
-            console.log("Adding new server message to cache:", serverMsg);
             messages.push(serverMsg);
           }
         });
