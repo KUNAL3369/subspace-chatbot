@@ -61,11 +61,7 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         variables: { chat_id: chatId },
       },
       (data) => {
-        console.log("Adding message to cache:", messageData);
-        console.log("Current cache data:", data);
-
         if (!data) {
-          console.log("No existing data, creating new messages array");
           return { messages: [messageData] };
         }
 
