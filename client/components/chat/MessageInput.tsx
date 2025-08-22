@@ -71,7 +71,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         );
 
         if (exactDuplicate) {
-          console.log("Exact duplicate found, skipping:", exactDuplicate);
           return data;
         }
 
@@ -84,7 +83,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
           );
 
           if (similarUserMessage) {
-            console.log("Similar user message found, keeping original:", similarUserMessage);
             return data;
           }
         }
@@ -93,8 +91,6 @@ export function MessageInput({ chatId, onMessageSent }: MessageInputProps) {
         const updatedMessages = [...(data.messages || []), messageData].sort(
           (a: any, b: any) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
-
-        console.log("Updated messages after adding:", updatedMessages);
 
         // Store in localStorage for persistence
         try {
