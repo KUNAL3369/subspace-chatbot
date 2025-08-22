@@ -88,6 +88,7 @@ export function ChatMessages({ chatId }: ChatMessagesProps) {
   useEffect(() => {
     if (!chatId) {
       setDisplayMessages([]);
+      prevMessageIds.current = '';
       return;
     }
 
